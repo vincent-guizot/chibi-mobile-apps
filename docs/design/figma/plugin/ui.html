@@ -1,0 +1,287 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --blue: #0b63f6;
+        --navy: #0b1a5c;
+        --muted: #5b6485;
+        --line: #e3e9f5;
+      }
+      body {
+        margin: 0;
+        font:
+          13px/1.45 Inter,
+          system-ui,
+          sans-serif;
+        color: var(--navy);
+        background: #f7faff;
+      }
+      .wrap {
+        padding: 18px;
+      }
+      h1 {
+        font-size: 17px;
+        margin: 0 0 4px;
+      }
+      p {
+        margin: 0 0 12px;
+        color: var(--muted);
+      }
+      .drop {
+        border: 2px dashed #b9c8e8;
+        border-radius: 14px;
+        background: #fff;
+        padding: 22px 14px;
+        text-align: center;
+        cursor: pointer;
+      }
+      .drop.on {
+        border-color: var(--blue);
+        background: #eef4ff;
+      }
+      .drop b {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 4px;
+      }
+      .modes {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0;
+      }
+      .modes label {
+        flex: 1;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        padding: 10px;
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        cursor: pointer;
+      }
+      .modes label.sel {
+        border-color: var(--blue);
+      }
+      .modes small {
+        display: block;
+        color: var(--muted);
+      }
+      button {
+        width: 100%;
+        height: 42px;
+        border: 0;
+        border-radius: 21px;
+        background: var(--blue);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button:disabled {
+        background: #c9d3e8;
+        cursor: default;
+      }
+      .bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e3e9f5;
+        overflow: hidden;
+        margin: 14px 0 6px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--blue);
+        transition: width 0.15s;
+      }
+      #log {
+        font-size: 12px;
+        color: var(--muted);
+        white-space: pre-wrap;
+        max-height: 140px;
+        overflow: auto;
+      }
+      .ok {
+        color: #1e9e54;
+      }
+      .warn {
+        color: #b45309;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Chibi App → Figma</h1>
+      <p>
+        Select every file inside the <b>frames</b> folder (both .svg and .png).
+        The plugin builds a new page with 64 named screens, section labels and a
+        clickable prototype.
+      </p>
+      <div class="drop" id="drop">
+        <b>Choose files or drop them here</b
+        ><span id="count">No files selected</span>
+        <input
+          id="file"
+          type="file"
+          multiple
+          accept=".svg,.png"
+          style="display: none"
+        />
+      </div>
+      <div class="modes">
+        <label class="sel" id="m1"
+          ><input type="radio" name="mode" value="svg" checked /><span
+            ><b>Editable layers</b
+            ><small
+              >SVG: text, shapes and images become layers. PNG is used as a
+              backup.</small
+            ></span
+          ></label
+        >
+        <label id="m2"
+          ><input type="radio" name="mode" value="png" /><span
+            ><b>Exact images</b
+            ><small>PNG: pixel-perfect screens, not editable.</small></span
+          ></label
+        >
+      </div>
+      <button id="go" disabled>Import</button>
+      <div class="bar"><i id="bar"></i></div>
+      <div id="log"></div>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let files = {},
+        mode = "svg",
+        expected = [],
+        queue = [],
+        total = 0,
+        done = 0;
+      const log = (t, c) => {
+        const d = document.createElement("div");
+        if (c) d.className = c;
+        d.textContent = t;
+        $("log").appendChild(d);
+        $("log").scrollTop = 1e9;
+      };
+      function take(list) {
+        for (const f of list) {
+          const m = f.name.match(/^(.*)\.(svg|png)$/i);
+          if (!m) continue;
+          (files[m[1]] = files[m[1]] || {})[m[2].toLowerCase()] = f;
+        }
+        const n = Object.keys(files).length;
+        $("count").textContent =
+          n +
+          " screens found (" +
+          Object.values(files).filter((x) => x.svg).length +
+          " SVG, " +
+          Object.values(files).filter((x) => x.png).length +
+          " PNG)";
+        $("go").disabled = n === 0;
+      }
+      $("drop").onclick = () => $("file").click();
+      $("file").onchange = (e) => take(e.target.files);
+      $("drop").ondragover = (e) => {
+        e.preventDefault();
+        $("drop").classList.add("on");
+      };
+      $("drop").ondragleave = () => $("drop").classList.remove("on");
+      $("drop").ondrop = (e) => {
+        e.preventDefault();
+        $("drop").classList.remove("on");
+        take(e.dataTransfer.files);
+      };
+      for (const r of document.querySelectorAll("input[name=mode]"))
+        r.onchange = () => {
+          mode = r.value;
+          $("m1").classList.toggle("sel", mode === "svg");
+          $("m2").classList.toggle("sel", mode === "png");
+        };
+      $("go").onclick = () => {
+        $("go").disabled = true;
+        $("go").textContent = "Importing…";
+        parent.postMessage({ pluginMessage: { type: "start" } }, "*");
+      };
+      async function sendNext() {
+        if (!queue.length) {
+          parent.postMessage({ pluginMessage: { type: "finish" } }, "*");
+          log("Adding labels and prototype links…");
+          return;
+        }
+        const name = queue.shift();
+        const f = files[name];
+        const msg = { type: "frame", fname: name, mode };
+        if (mode === "svg" && f.svg) msg.svg = await f.svg.text();
+        if (f.png) msg.png = new Uint8Array(await f.png.arrayBuffer());
+        parent.postMessage({ pluginMessage: msg }, "*");
+      }
+      onmessage = (e) => {
+        const m = e.data.pluginMessage;
+        if (!m) return;
+        if (m.type === "ready") {
+          expected = m.expected;
+          total = expected.length;
+          if (m.missingFonts.length)
+            log(
+              "Fonts not available in this Figma (text falls back): " +
+                m.missingFonts.join(", "),
+              "warn",
+            );
+          const miss = expected.filter((n) => !files[n]);
+          if (miss.length)
+            log(
+              miss.length +
+                " screen files not selected: " +
+                miss.slice(0, 5).join(", ") +
+                (miss.length > 5 ? "…" : ""),
+              "warn",
+            );
+          queue = expected.filter((n) => files[n]);
+          sendNext();
+        } else if (m.type === "ack") {
+          done++;
+          $("bar").style.width =
+            (100 * done) / Math.max(1, queue.length + done) + "%";
+          if (!m.ok) log("✗ " + m.fname + " – " + m.note, "warn");
+          sendNext();
+        } else if (m.type === "done") {
+          $("bar").style.width = "100%";
+          const r = m.report;
+          log(
+            "✓ " +
+              (r.svg + r.png) +
+              " frames (" +
+              r.svg +
+              " editable, " +
+              r.png +
+              " image) and " +
+              m.hotspots +
+              " prototype links.",
+            "ok",
+          );
+          if (r.fallback.length)
+            log("Used PNG backup for: " + r.fallback.join(", "), "warn");
+          if (r.missing.length) log("Missing: " + r.missing.join(", "), "warn");
+          log(
+            'Next: Prototype tab → Device: iPhone 13/14 (390×844), then Present from "Main flow · Splash".',
+          );
+          $("go").textContent = "Close";
+          $("go").disabled = false;
+          $("go").onclick = () =>
+            parent.postMessage({ pluginMessage: { type: "close" } }, "*");
+        } else if (m.type === "error") {
+          log("Error: " + m.message, "warn");
+          $("go").textContent = "Close";
+          $("go").disabled = false;
+          $("go").onclick = () =>
+            parent.postMessage({ pluginMessage: { type: "close" } }, "*");
+        }
+      };
+    </script>
+  </body>
+</html>
