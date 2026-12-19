@@ -23,6 +23,7 @@ import { MediaService } from '../media/media.service';
 import { DocumentSequenceService } from './document-sequence.service';
 import { FulfillmentRegistry } from './fulfillment.registry';
 import { BillingPresenter, orderInclude, type OrderRow } from './billing.presenter';
+import { lockPremiumUser } from './billing-locks';
 import { addHours, formatRupiah } from '../../common/utils';
 import { toUserSummaryWithEmail, userSummaryWithEmailSelect } from '../../common/presenters';
 import type { Order, Prisma } from '../../generated/prisma/client';
@@ -134,10 +135,43 @@ export class OrdersService {
     return rows.map((o) => this.presenter.order(o, user.id));
   }
 
+  /**
+   * Lock the owning business object before the invoice row. Event and
+   * matchmaking cancellation take the same parent lock before editing orders.
+   */
+  private async lockOrder(tx: Tx, id: string): Promise<Order | null> {
+    const link = await tx.order.findUnique({
+      where: { id },
+      select: { productType: true, userId: true, registration: { select: { eventId: true } }, engagement: { select: { id: true } } },
+    });
+    if (!link) return null;
+    if (link.productType === 'PREMIUM') {
+      await lockPremiumUser(tx, link.userId);
+    } else if (link.registration) {
+      await tx.$executeRaw`SELECT 1 FROM "events" WHERE "id" = ${link.registration.eventId} FOR UPDATE`;
+    } else if (link.engagement) {
+      await tx.$executeRaw`SELECT 1 FROM "matchmaking_engagements" WHERE "id" = ${link.engagement.id} FOR UPDATE`;
+    }
+    await tx.$executeRaw`SELECT 1 FROM "orders" WHERE "id" = ${id} FOR UPDATE`;
+    return tx.order.findUnique({ where: { id } });
+  }
+
+  private async lockProof(tx: Tx, id: string) {
+    const selected = await tx.paymentProof.findUnique({ where: { id }, select: { orderId: true } });
+    if (!selected) throw Errors.notFound('Bukti transfer');
+    await this.lockOrder(tx, selected.orderId);
+    const proof = await tx.paymentProof.findUnique({ where: { id }, include: { order: true } });
+    if (!proof) throw Errors.notFound('Bukti transfer');
+    if (proof.status !== 'PENDING' || proof.order.status !== 'AWAITING_VERIFICATION') {
+      throw Errors.conflict('PROOF_ALREADY_REVIEWED', 'Bukti ini sudah ditinjau');
+    }
+    return proof;
+  }
+
   // ----------------------------------------------------------------- cancel
   async cancel(orderId: string, user: AuthUser): Promise<OrderView> {
     await this.prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({ where: { id: orderId } });
+      const order = await this.lockOrder(tx, orderId);
       if (!order || order.userId !== user.id) throw Errors.notFound('Invoice');
       if (order.status !== 'AWAITING_PAYMENT') {
         throw Errors.conflict('ORDER_NOT_CANCELLABLE', 'Invoice yang sudah dikirim buktinya atau sudah selesai tidak bisa dibatalkan');
@@ -156,7 +190,7 @@ export class OrdersService {
   async submitProof(orderId: string, user: AuthUser, input: SubmitProofInput): Promise<OrderView> {
     await this.media.assertOwned(input.proofMediaId, user.id, ['PAYMENT_PROOF']);
     const order = await this.prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({ where: { id: orderId } });
+      const order = await this.lockOrder(tx, orderId);
       if (!order || order.userId !== user.id) throw Errors.notFound('Invoice');
       if (order.status !== 'AWAITING_PAYMENT') {
         throw Errors.conflict('ORDER_NOT_AWAITING_PAYMENT', 'Invoice ini tidak sedang menunggu pembayaran');
@@ -195,11 +229,7 @@ export class OrdersService {
   // ------------------------------------------------------------ admin review
   async approveProof(proofId: string, staff: AuthUser): Promise<OrderView> {
     const order = await this.prisma.$transaction(async (tx) => {
-      const proof = await tx.paymentProof.findUnique({ where: { id: proofId }, include: { order: true } });
-      if (!proof) throw Errors.notFound('Bukti transfer');
-      if (proof.status !== 'PENDING' || proof.order.status !== 'AWAITING_VERIFICATION') {
-        throw Errors.conflict('PROOF_ALREADY_REVIEWED', 'Bukti ini sudah ditinjau');
-      }
+      const proof = await this.lockProof(tx, proofId);
       const now = new Date();
       await tx.paymentProof.update({ where: { id: proof.id }, data: { status: 'APPROVED', reviewedById: staff.id, reviewedAt: now } });
       const paid = await tx.order.update({ where: { id: proof.orderId }, data: { status: 'PAID', paidAt: now } });
@@ -228,18 +258,20 @@ export class OrdersService {
 
   async rejectProof(proofId: string, staff: AuthUser, reason: string): Promise<OrderView> {
     const order = await this.prisma.$transaction(async (tx) => {
-      const proof = await tx.paymentProof.findUnique({ where: { id: proofId }, include: { order: true } });
-      if (!proof) throw Errors.notFound('Bukti transfer');
-      if (proof.status !== 'PENDING' || proof.order.status !== 'AWAITING_VERIFICATION') {
-        throw Errors.conflict('PROOF_ALREADY_REVIEWED', 'Bukti ini sudah ditinjau');
-      }
+      const proof = await this.lockProof(tx, proofId);
+      const registration = proof.order.productType === 'EVENT_TICKET'
+        ? await tx.eventRegistration.findUnique({ where: { orderId: proof.orderId }, select: { event: { select: { status: true } } } })
+        : null;
+      const eventCancelled = registration?.event.status === 'CANCELLED';
       await tx.paymentProof.update({
         where: { id: proof.id },
         data: { status: 'REJECTED', reviewedById: staff.id, reviewedAt: new Date(), rejectReason: reason },
       });
       const o = await tx.order.update({
         where: { id: proof.orderId },
-        data: { status: 'AWAITING_PAYMENT', expiresAt: addHours(new Date(), BUSINESS_RULES.INVOICE_TTL_HOURS) },
+        data: eventCancelled
+          ? { status: 'CANCELLED', cancelledAt: new Date() }
+          : { status: 'AWAITING_PAYMENT', expiresAt: addHours(new Date(), BUSINESS_RULES.INVOICE_TTL_HOURS) },
       });
       await this.audit.log(
         {
@@ -248,7 +280,7 @@ export class OrdersService {
           summary: `${staff.displayName} menolak bukti transfer ${o.invoiceNo}: ${reason}`,
           entityType: 'order',
           entityId: o.id,
-          changes: { status: { from: 'AWAITING_VERIFICATION', to: 'AWAITING_PAYMENT' } },
+          changes: { status: { from: 'AWAITING_VERIFICATION', to: o.status } },
           metadata: { proofId: proof.id, reason },
         },
         tx,
@@ -258,7 +290,9 @@ export class OrdersService {
     void this.notifications.notify(order.userId, {
       type: 'PAYMENT',
       title: 'Bukti transfer ditolak',
-      body: `${reason}. Silakan unggah ulang bukti untuk ${order.invoiceNo} dalam 24 jam.`,
+      body: order.status === 'CANCELLED'
+        ? `${reason}. Event telah dibatalkan; invoice ${order.invoiceNo} ditutup.`
+        : `${reason}. Silakan unggah ulang bukti untuk ${order.invoiceNo} dalam 24 jam.`,
       data: { orderId: order.id },
     });
     return this.view(order.id, staff);
@@ -275,7 +309,7 @@ export class OrdersService {
     let count = 0;
     for (const { id } of due) {
       const expired = await this.prisma.$transaction(async (tx) => {
-        const order = await tx.order.findUnique({ where: { id } });
+        const order = await this.lockOrder(tx, id);
         if (!order || order.status !== 'AWAITING_PAYMENT' || order.expiresAt >= now) return null;
         const o = await tx.order.update({ where: { id }, data: { status: 'EXPIRED' } });
         await this.fulfillment.get(o.productType as ProductType).onClosed?.(o, 'EXPIRED', tx);

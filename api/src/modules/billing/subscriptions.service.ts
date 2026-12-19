@@ -6,6 +6,7 @@ import { Errors } from '../../common/http/app-exception';
 import { NotificationsService } from '../notifications/notifications.service';
 import { FulfillmentRegistry } from './fulfillment.registry';
 import { toProductView } from './billing.presenter';
+import { lockPremiumUser } from './billing-locks';
 import { addDays, daysLeft, formatWib } from '../../common/utils';
 import type { Order } from '../../generated/prisma/client';
 
@@ -120,13 +121,20 @@ export class SubscriptionsService implements OnModuleInit {
 
   /** Job harian: ACTIVE → GRACE → EXPIRED. */
   async runTransitions(now = new Date()): Promise<{ toGrace: number; expired: number }> {
+    let graceCount = 0;
+    let expiredCount = 0;
     const toGrace = await this.prisma.subscription.findMany({
       where: { status: 'ACTIVE', currentPeriodEnd: { lte: now } },
       select: { id: true, userId: true, graceEndsAt: true },
     });
     for (const s of toGrace) {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.subscription.update({ where: { id: s.id }, data: { status: 'GRACE', lastReminderKey: null } });
+      const changed = await this.prisma.$transaction(async (tx) => {
+        await lockPremiumUser(tx, s.userId);
+        const updated = await tx.subscription.updateMany({
+          where: { id: s.id, status: 'ACTIVE', currentPeriodEnd: { lte: now } },
+          data: { status: 'GRACE', lastReminderKey: null },
+        });
+        if (!updated.count) return false;
         await this.audit.log(
           {
             category: 'SUBSCRIPTION',
@@ -139,7 +147,10 @@ export class SubscriptionsService implements OnModuleInit {
           },
           tx,
         );
+        return true;
       });
+      if (!changed) continue;
+      graceCount++;
       void this.notifications.notify(s.userId, {
         type: 'SUBSCRIPTION',
         title: 'Premium masuk masa tenggang',
@@ -153,8 +164,13 @@ export class SubscriptionsService implements OnModuleInit {
       select: { id: true, userId: true },
     });
     for (const s of toExpire) {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.subscription.update({ where: { id: s.id }, data: { status: 'EXPIRED' } });
+      const changed = await this.prisma.$transaction(async (tx) => {
+        await lockPremiumUser(tx, s.userId);
+        const updated = await tx.subscription.updateMany({
+          where: { id: s.id, status: { in: ['ACTIVE', 'GRACE'] }, graceEndsAt: { lte: now } },
+          data: { status: 'EXPIRED' },
+        });
+        if (!updated.count) return false;
         for (const fn of this.expiredListeners) await fn(s.userId, tx);
         await this.audit.log(
           {
@@ -168,7 +184,10 @@ export class SubscriptionsService implements OnModuleInit {
           },
           tx,
         );
+        return true;
       });
+      if (!changed) continue;
+      expiredCount++;
       void this.notifications.notify(s.userId, {
         type: 'SUBSCRIPTION',
         title: 'Premium berakhir',
@@ -176,7 +195,7 @@ export class SubscriptionsService implements OnModuleInit {
         data: { href: '/profile/premium' },
       });
     }
-    return { toGrace: toGrace.length, expired: toExpire.length };
+    return { toGrace: graceCount, expired: expiredCount };
   }
 
   /** Job harian: pengingat H-7/H-3/H-1 dan hari ke-1/4/7 masa tenggang. */

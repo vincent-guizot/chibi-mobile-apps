@@ -14,6 +14,7 @@ import type { AuthUser } from '../../common/auth/auth-user';
 import { OrdersService } from './orders.service';
 import { SubscriptionsService } from './subscriptions.service';
 import { toProductView } from './billing.presenter';
+import { lockPremiumUser } from './billing-locks';
 import type { BankAccount } from '../../generated/prisma/client';
 
 const toBankView = (b: BankAccount): BankAccountView => ({
@@ -97,6 +98,7 @@ export class CatalogService {
   /** Checkout Premium bulanan: membuat invoice transfer manual. */
   async checkoutPremium(user: AuthUser, productId: string): Promise<OrderView> {
     const order = await this.prisma.$transaction(async (tx) => {
+      await lockPremiumUser(tx, user.id);
       const product = await tx.product.findUnique({ where: { id: productId } });
       if (!product || product.type !== 'PREMIUM' || !product.isActive) throw Errors.notFound('Paket Premium');
       await this.subscriptions.assertNoOpenPremiumOrder(user.id, tx);

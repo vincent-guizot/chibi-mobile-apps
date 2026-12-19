@@ -67,10 +67,11 @@ export class RefundsService {
   }
 
   async setAccount(refundId: string, user: AuthUser, input: RefundAccountInput): Promise<RefundView> {
-    const refund = await this.prisma.refund.findUnique({ where: { id: refundId }, include: refundInclude });
-    if (!refund || refund.order.userId !== user.id) throw Errors.notFound('Refund');
-    if (refund.status === 'PROCESSED') throw Errors.conflict('REFUND_PROCESSED', 'Refund ini sudah diproses');
     const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "refunds" WHERE "id" = ${refundId} FOR UPDATE`;
+      const refund = await tx.refund.findUnique({ where: { id: refundId }, include: refundInclude });
+      if (!refund || refund.order.userId !== user.id) throw Errors.notFound('Refund');
+      if (refund.status === 'PROCESSED') throw Errors.conflict('REFUND_PROCESSED', 'Refund ini sudah diproses');
       const r = await tx.refund.update({ where: { id: refundId }, data: { ...input, status: 'READY' }, include: refundInclude });
       await this.audit.log(
         {
@@ -91,6 +92,7 @@ export class RefundsService {
   async process(refundId: string, staff: AuthUser, proofMediaId: string): Promise<RefundView> {
     await this.media.assertOwned(proofMediaId, staff.id, ['REFUND_PROOF']);
     const refund = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "refunds" WHERE "id" = ${refundId} FOR UPDATE`;
       const r = await tx.refund.findUnique({ where: { id: refundId }, include: { order: true } });
       if (!r) throw Errors.notFound('Refund');
       if (r.status !== 'READY') throw Errors.conflict('REFUND_NOT_READY', 'Refund belum siap (rekening belum diisi) atau sudah diproses');

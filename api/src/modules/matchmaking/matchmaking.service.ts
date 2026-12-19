@@ -180,9 +180,10 @@ export class MatchmakingService implements OnModuleInit {
   async start(user: AuthUser, input: StartEngagementInput): Promise<MyMatchmakingView> {
     const product = await this.prisma.product.findUnique({ where: { id: input.productId } });
     if (!product || product.type !== 'MATCHMAKING' || !product.isActive) throw Errors.notFound('Paket matchmaking');
-    const open = await this.prisma.matchmakingEngagement.findFirst({ where: { clientId: user.id, status: { in: [...OPEN_ENGAGEMENT] } } });
-    if (open) throw Errors.conflict('ENGAGEMENT_EXISTS', 'Anda masih memiliki program matchmaking yang berjalan');
     const e = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'chibi:matchmaking:' + user.id}))`;
+      const open = await tx.matchmakingEngagement.findFirst({ where: { clientId: user.id, status: { in: [...OPEN_ENGAGEMENT] } } });
+      if (open) throw Errors.conflict('ENGAGEMENT_EXISTS', 'Anda masih memiliki program matchmaking yang berjalan');
       const created = await tx.matchmakingEngagement.create({
         data: { clientId: user.id, productId: product.id, introQuota: product.introQuota ?? 3, consultationNote: input.consultationNote ?? null },
       });
@@ -198,6 +199,7 @@ export class MatchmakingService implements OnModuleInit {
 
   async checkout(engagementId: string, user: AuthUser): Promise<OrderView> {
     const order = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "matchmaking_engagements" WHERE "id" = ${engagementId} FOR UPDATE`;
       const e = await tx.matchmakingEngagement.findUnique({ where: { id: engagementId }, include: { product: true, order: true } });
       if (!e || e.clientId !== user.id) throw Errors.notFound('Program matchmaking');
       if (e.status === 'AWAITING_PAYMENT' && e.order && ['AWAITING_PAYMENT', 'AWAITING_VERIFICATION'].includes(e.order.status)) return e.order;
@@ -217,6 +219,7 @@ export class MatchmakingService implements OnModuleInit {
 
   async cancelEngagement(engagementId: string, user: AuthUser): Promise<MyMatchmakingView> {
     await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT 1 FROM "matchmaking_engagements" WHERE "id" = ${engagementId} FOR UPDATE`;
       const e = await tx.matchmakingEngagement.findUnique({ where: { id: engagementId }, include: { order: true } });
       if (!e || e.clientId !== user.id) throw Errors.notFound('Program matchmaking');
       if (e.status !== 'CONSULTATION' && e.status !== 'AWAITING_PAYMENT') {

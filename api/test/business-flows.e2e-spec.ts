@@ -163,8 +163,11 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
   it('checkout membuat invoice dengan kode unik dan nomor CHB-PRM', async () => {
     const products = await h.http().get('/products?type=PREMIUM');
     ids.premiumProduct = products.body.data[0].id;
-    const res = await vincent.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
-    expect(res.status).toBe(201);
+    const checkout = () => vincent.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
+    const results = await Promise.all([checkout(), checkout()]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    const res = results.find((r) => r.status === 201)!;
+    expect(results.find((r) => r.status === 409)?.body.code).toBe('OPEN_ORDER_EXISTS');
     const order = res.body.data;
     expect(order.invoiceNo).toMatch(/^CHB-PRM-\d{4}-\d{4}$/);
     expect(order.uniqueCode).toBeGreaterThanOrEqual(1);
@@ -183,14 +186,17 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
   it('upload bukti → AWAITING_VERIFICATION, file privat pakai URL bertanda tangan', async () => {
     const mediaId = await vincent.upload('PAYMENT_PROOF');
     const order = (await vincent.get(`/orders/${ids.premiumOrder}`)).body.data;
-    const res = await vincent.post(`/orders/${ids.premiumOrder}/proofs`, {
+    const submit = () => vincent.post(`/orders/${ids.premiumOrder}/proofs`, {
       senderBank: 'BCA',
       senderName: 'Vincent Tan',
       transferredAmount: order.totalAmount,
       transferredAt: new Date().toISOString(),
       proofMediaId: mediaId,
     });
-    expect(res.status).toBe(201);
+    const results = await Promise.all([submit(), submit()]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    const res = results.find((r) => r.status === 201)!;
+    expect(res.body.data.proofs).toHaveLength(1);
     expect(res.body.data.status).toBe('AWAITING_VERIFICATION');
     expect(res.body.data.proofs[0].proofUrl).toContain('sig=');
     const unsigned = await h.http().get(`/media/${mediaId}`);
@@ -207,8 +213,12 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
     const viewLog = await h.prisma.auditLog.findFirst({ where: { action: 'media.view_private' }, orderBy: { id: 'desc' } });
     expect(viewLog?.actorId).toBe(admin.userId);
 
-    const res = await admin.post(`/admin/payments/${row.proof.id}/approve`);
-    expect(res.status).toBe(200);
+    const results = await Promise.all([
+      admin.post(`/admin/payments/${row.proof.id}/approve`),
+      superAdmin.post(`/admin/payments/${row.proof.id}/approve`),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const res = results.find((r) => r.status === 200)!;
     expect(res.body.data.status).toBe('PAID');
     const again = await admin.post(`/admin/payments/${row.proof.id}/approve`);
     expect(again.body.code).toBe('PROOF_ALREADY_REVIEWED');
@@ -383,8 +393,16 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
     const proof = (await admin.get(`/orders/${order.id}`)).body.data.proofs[0];
     await admin.post(`/admin/payments/${proof.id}/approve`);
 
+    const pending = (await jonathan.post(`/events/${ids.rooftop}/register`)).body.data.order;
+    const pendingMedia = await jonathan.upload('PAYMENT_PROOF');
+    const pendingProof = (await jonathan.post(`/orders/${pending.id}/proofs`, {
+      senderBank: 'BCA', senderName: 'Jonathan', transferredAmount: pending.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: pendingMedia,
+    })).body.data.proofs[0];
     const cancel = await admin.post(`/admin/events/${ids.rooftop}/cancel`, { reason: 'Venue tutup mendadak' });
     expect(cancel.body.data.refundsCreated).toBe(1);
+    expect(cancel.body.data.pendingVerification).toBe(1);
+    const rejected = await admin.post(`/admin/payments/${pendingProof.id}/reject`, { reason: 'Bukti tidak valid' });
+    expect(rejected.body.data.status).toBe('CANCELLED');
     const refunds = (await vincent.get('/me/refunds')).body.data;
     expect(refunds).toHaveLength(1);
     expect(refunds[0].refundNo).toMatch(/^RFD-\d{4}-\d{4}$/);
@@ -395,7 +413,10 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
     expect(set.body.data.destinationAccountMasked).toBe('****7890');
 
     const refundProof = await admin.upload('REFUND_PROOF');
-    const done = await admin.post(`/admin/refunds/${refunds[0].id}/process`, { proofMediaId: refundProof });
+    const process = () => admin.post(`/admin/refunds/${refunds[0].id}/process`, { proofMediaId: refundProof });
+    const results = await Promise.all([process(), process()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const done = results.find((r) => r.status === 200)!;
     expect(done.body.data.status).toBe('PROCESSED');
     expect((await vincent.get(`/orders/${order.id}`)).body.data.status).toBe('REFUNDED');
 
