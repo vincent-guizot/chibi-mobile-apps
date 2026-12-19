@@ -114,7 +114,7 @@ export default function MyProfilePage() {
           <p className="text-lg font-extrabold text-[#0B1A7C]">Photos</p>
           <div className="grid grid-cols-4 gap-2">
             {p.photos.map((ph) => (
-               
+
               <img key={ph.id} src={ph.url} alt="" className="aspect-square w-full rounded-xl object-cover" />
             ))}
             <Link href="/profile/edit" className="aspect-square rounded-xl border-2 border-dashed border-[#CBD3E6] text-[#8A93B5] text-[10px] flex flex-col items-center justify-center">

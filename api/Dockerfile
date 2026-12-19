@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -9,14 +9,13 @@ COPY prisma ./prisma
 RUN npm ci
 
 COPY . .
-RUN npx prisma generate
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
-ENV DATABASE_URL="postgresql://chibi:chibi@postgres:5432/chibi"
+ENV NODE_ENV=production
 
 COPY package*.json ./
 COPY prisma ./prisma
@@ -28,4 +27,4 @@ COPY --from=build /app/dist ./dist
 
 EXPOSE 3100
 
-CMD ["sh", "-c", "npx prisma migrate deploy && npm start"]
+CMD ["sh", "-c", "npm run db:deploy && exec node dist/main.js"]

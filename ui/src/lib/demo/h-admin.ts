@@ -216,4 +216,3 @@ export function demoAuditCsv(query: Record<string, string>, token: string | null
   audit(u, { category: "ADMIN", action: "audit.export", summary: `${u.displayName} mengekspor audit log (${rows.length} baris)`, entityType: "AuditLog" });
   return new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" });
 }
-

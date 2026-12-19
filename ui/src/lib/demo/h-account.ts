@@ -235,4 +235,3 @@ export function accountRoutes(r: Add) {
   r("POST", "/push/subscriptions", () => ({ ok: true }));
   r("DELETE", "/push/subscriptions", () => ({ ok: true }));
 }
-

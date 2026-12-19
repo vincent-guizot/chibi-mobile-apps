@@ -116,7 +116,7 @@ export default function MatchmakingHubPage() {
 
   return (
     <div className="pb-6">
-      
+
       <div className="px-4 py-4 space-y-4">
         {!e && <Landing />}
         {e && (

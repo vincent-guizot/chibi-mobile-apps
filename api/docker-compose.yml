@@ -11,7 +11,7 @@ services:
       POSTGRES_DB: chibi
       TZ: Asia/Jakarta
     ports:
-      - "1000:5432"
+      - "127.0.0.1:${CHIBI_DB_PORT:-5432}:5432"
     volumes:
       - chibi-pg:/var/lib/postgresql/data
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -25,7 +25,7 @@ services:
   api:
     build: .
     ports:
-      - "3560:3100"
+      - "127.0.0.1:${CHIBI_API_PORT:-3100}:3100"
     environment:
       PORT: 3100
       NODE_ENV: development
@@ -37,6 +37,8 @@ services:
       MEDIA_DRIVER: local
       MEDIA_LOCAL_DIR: uploads
       MAIL_DRIVER: log
+    volumes:
+      - chibi-media:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,4 +46,4 @@ services:
 
 volumes:
   chibi-pg:
-
+  chibi-media:

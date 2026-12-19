@@ -27,14 +27,14 @@ Jika memakai klaster lokal `api/.local/pgdata` di port 55432, skrip juga menyala
 
 ## Menjalankan pertama kali
 
-Butuh **Node 22+** dan **Docker** (untuk database; boleh juga pakai PostgreSQL 16 yang sudah ada).
+Butuh **Node 22.12+ (seri 22) atau Node 24+** dan **Docker** (untuk database; boleh juga pakai PostgreSQL 16 yang sudah ada).
 
 **1. Backend** — buka terminal pertama:
 
 ```bash
 cd api
 npm install
-docker compose up -d          # PostgreSQL di port 5432
+docker compose up -d postgres # PostgreSQL di port 5432
 
 cp .env.example .env          # lalu isi JWT_ACCESS_SECRET di dalamnya
                               # Linux/Mac:  openssl rand -base64 48

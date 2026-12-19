@@ -1,5 +1,9 @@
 node_modules
 dist
+src/generated
+coverage
+*.tsbuildinfo
+*.log
 npm-debug.log
 uploads
 uploads-test

@@ -98,4 +98,3 @@ export class BillingController {
     return this.refunds.setAccount(id, user, body);
   }
 }
-
