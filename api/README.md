@@ -1,0 +1,95 @@
+# api — Backend Chibi
+
+NestJS 11 + Prisma 7 + PostgreSQL 16. Proyek mandiri: `npm install` dan jalankan dari folder ini.
+
+```bash
+npm install
+docker compose up -d postgres # PostgreSQL (buat juga database chibi_test untuk test)
+cp .env.example .env      # isi JWT_ACCESS_SECRET
+npm run db:deploy         # buat tabel
+npm run build             # generate Prisma Client dan build API
+npm run db:seed           # isi data contoh
+npm run dev               # http://localhost:3100  (dokumentasi endpoint: /docs)
+```
+
+## Perintah
+
+| Perintah | Fungsi |
+|---|---|
+| `npm run dev` | Jalankan dengan auto-reload |
+| `npm run build` + `npm start` | Build dan jalankan versi produksi |
+| `npm run typecheck` | Periksa tipe TypeScript |
+| `npm run lint` | Periksa gaya kode |
+| `npm test` | Unit test tampilan data event dan konfigurasi email |
+| `npm run test:e2e` | Test alur bisnis dan Socket.io ke PostgreSQL terpisah |
+| `npm run db:migrate` | Buat migrasi baru setelah mengubah `prisma/schema.prisma` |
+| `npm run db:reset` | Kosongkan database, migrasi ulang, seed ulang |
+| `npm run db:studio` | Lihat isi database lewat browser |
+
+## Pengujian dan email
+
+Untuk menjalankan API di container lokal, jalankan `docker compose up -d --build` dan akses port 3100. Jangan menyalakan `npm run dev` di port yang sama. `CHIBI_DB_PORT` dan `CHIBI_API_PORT` dapat dipakai untuk mengubah port pada host. Sesuaikan DATABASE_URL dan alamat API frontend jika port diubah. Volume `chibi-media` menyimpan upload container.
+
+`npm run test:e2e` **menghapus dan membuat ulang schema public** pada `TEST_DATABASE_URL`. Gunakan database khusus pengujian, misalnya `chibi_test`. Tanpa konfigurasi lain, perintah memakai database itu pada PostgreSQL Docker port 5432. Pengujian memakai penyimpanan lokal dan tidak mengirim email atau push eksternal.
+
+Untuk pengembangan, `MAIL_DRIVER=log` mencetak tautan verifikasi dan reset password ke konsol API. Jangan bagikan log ini. Produksi memakai `MAIL_DRIVER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, dan alamat pengirim `MAIL_FROM`. Port 465 memakai TLS langsung, sedangkan port 587 memakai STARTTLS. Atur `APP_WEB_URL` ke alamat web publik, `COOKIE_SECURE=true`, lalu uji pengiriman ke kotak masuk yang Anda kelola.
+
+## Struktur folder
+
+```
+api/
+├── prisma/
+│   ├── schema.prisma       definisi 47 tabel
+│   ├── migrations/         SQL yang dijalankan ke database
+│   └── seed/               data contoh
+├── src/
+│   ├── main.ts             titik start aplikasi
+│   ├── app.module.ts       daftar semua modul
+│   ├── contracts/          ⭐ kontrak dengan frontend (disalin ke ui/src/contracts)
+│   ├── prisma/             koneksi database
+│   ├── common/             perkakas yang dipakai semua modul
+│   │   ├── config/         pembacaan & validasi file .env
+│   │   ├── http/           format response, penanganan error, validasi Zod
+│   │   ├── auth/           penjaga login & hak akses
+│   │   ├── audit/          pencatat aktivitas
+│   │   ├── context/        info request yang sedang berjalan (IP, user)
+│   │   ├── mail/           pengiriman email
+│   │   ├── realtime/       pengiriman event Socket.io
+│   │   ├── utils.ts        bantuan tanggal WIB, slug, kode acak
+│   │   └── presenters.ts   bentuk ringkas data user
+│   └── modules/            fitur, satu folder per bidang
+│       ├── identity/       daftar, login, refresh token, reset password
+│       ├── profiles/       profil & pengaturan privasi
+│       ├── billing/        produk, invoice, bukti transfer, langganan, refund
+│       ├── events/         event, registrasi, waitlist, check-in
+│       ├── groups/         grup & keanggotaan
+│       ├── messaging/      chat & permintaan pesan
+│       ├── moderation/     blokir, laporan, tindakan moderasi
+│       ├── matchmaking/    paket, rekomendasi, perkenalan
+│       ├── notifications/  notifikasi & web push
+│       ├── media/          unggah foto & file privat
+│       ├── backoffice/     statistik, user, staf, audit log
+│       └── jobs/           tugas terjadwal (invoice kedaluwarsa, dll.)
+└── test/                   test alur bisnis end-to-end
+```
+
+Satu modul biasanya berisi tiga jenis file:
+
+- `*.controller.ts` — daftar alamat endpoint (`GET /events`, `POST /orders`, …)
+- `*.service.ts` — logika dan aturan bisnisnya
+- `*.module.ts` — mendaftarkan keduanya ke NestJS
+
+## Pola yang dipakai
+
+- **Validasi input** memakai schema Zod dari `src/contracts/schemas.ts` lewat `@ZodBody()` / `@ZodQuery()`. Tidak perlu menulis validasi dua kali karena frontend memakai schema yang sama.
+- **Error** dilempar dengan `Errors.*`, misalnya `Errors.conflict('EVENT_FULL', 'Kursi sudah habis')`. Semua response dibungkus `{ success, data }`.
+- **Hak akses** ditulis sebagai permission, bukan nama role: `@RequirePermissions(Permission.EVENTS_MANAGE)`. Daftar role → permission ada di `src/contracts/permissions.ts`.
+- **Urusan uang** (approve pembayaran, aktivasi Premium, refund) berjalan dalam satu transaksi database bersama pencatatan audit-nya.
+- **Audit log** ditulis lewat `audit.log(...)`. Tabelnya tidak bisa diubah atau dihapus (dikunci trigger database).
+- **ID** dibuat database: 8 karakter seperti `a1b2c3d4`. Nomor invoice: `CHB-PRM-2610-0001`.
+
+## Catatan
+
+- `prisma/migrations/` berisi SQL buatan Prisma **ditambah** SQL manual (fungsi pembuat ID, trigger audit log). Karena itu selalu gunakan `npm run db:deploy` atau `npm run db:migrate`, jangan `prisma db push`.
+- `src/generated/` dibuat otomatis oleh `prisma generate` setiap kali `npm run dev`/`build`/`test` dijalankan, jadi tidak ikut disimpan di Git.
+- Folder `src/contracts/` adalah sumber kebenaran. Setelah mengubahnya, jalankan `npm run sync:contracts` di folder `ui/`.

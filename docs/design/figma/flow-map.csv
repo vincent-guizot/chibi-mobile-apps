@@ -1,0 +1,467 @@
+From frame,Tap on,Goes to
+1.1 Onboarding · Splash,Tap to continue,1.2 Onboarding · Log In
+1.2 Onboarding · Log In,Log In,2.1 Home & Explore · Home
+1.2 Onboarding · Log In,Continue with Google,2.1 Home & Explore · Home
+1.2 Onboarding · Log In,Continue with Apple,2.1 Home & Explore · Home
+1.2 Onboarding · Log In,Continue with Facebook,2.1 Home & Explore · Home
+1.2 Onboarding · Log In,Sign Up,1.3 Onboarding · Sign Up
+1.3 Onboarding · Sign Up,Create Account,1.4 Onboarding · Complete Profile (2/3)
+1.3 Onboarding · Sign Up,Sign up with Google,1.4 Onboarding · Complete Profile (2/3)
+1.3 Onboarding · Sign Up,Sign up with Apple,1.4 Onboarding · Complete Profile (2/3)
+1.3 Onboarding · Sign Up,Sign up with Facebook,1.4 Onboarding · Complete Profile (2/3)
+1.3 Onboarding · Sign Up,Log In,1.2 Onboarding · Log In
+1.4 Onboarding · Complete Profile (2/3),Back,1.3 Onboarding · Sign Up
+1.4 Onboarding · Complete Profile (2/3),Next,1.5 Onboarding · Review & Confirm (3/3)
+1.5 Onboarding · Review & Confirm (3/3),Back,1.4 Onboarding · Complete Profile (2/3)
+1.5 Onboarding · Review & Confirm (3/3),Start Exploring,2.1 Home & Explore · Home
+2.1 Home & Explore · Home,Notifications,5.6 Chat · Notifications
+2.1 Home & Explore · Home,Profile,6.1 Profile & Premium · My Profile
+2.1 Home & Explore · Home,Explore Now,6.3 Profile & Premium · Premium Benefits
+2.1 Home & Explore · Home,DiscoverMembers,2.2 Home & Explore · Explore · Member view
+2.1 Home & Explore · Home,Events,3.1 Events · Event List
+2.1 Home & Explore · Home,My Groups,4.2 Groups · My Groups
+2.1 Home & Explore · Home,MatchmakingServices,2.2 Home & Explore · Explore · Member view
+2.1 Home & Explore · Home,See All,3.1 Events · Event List
+2.1 Home & Explore · Home,View Details,3.2 Events · Event Detail · Cafe Meetup
+2.1 Home & Explore · Home,See All,5.6 Chat · Notifications
+2.1 Home & Explore · Home,New Event Alert! Mid-Autumn Dinner Gathe,3.1 Events · Event List
+2.1 Home & Explore · Home,Recap: Career & Life Sharing Session Gre,3.1 Events · Event List
+2.1 Home & Explore · Home,Join Our New Group Foodies & Cafe Hopper,4.1 Groups · Group Discovery
+2.1 Home & Explore · Home,Explore,2.2 Home & Explore · Explore · Member view
+2.1 Home & Explore · Home,Events,3.1 Events · Event List
+2.1 Home & Explore · Home,Groups,4.1 Groups · Group Discovery
+2.1 Home & Explore · Home,Chat5,5.1 Chat · Chat List
+2.2 Home & Explore · Explore · Member view,Notifications,5.6 Chat · Notifications
+2.2 Home & Explore · Explore · Member view,Profile,6.1 Profile & Premium · My Profile
+2.2 Home & Explore · Explore · Member view,Learn more,9.5 Matchmaking · Landing
+2.2 Home & Explore · Explore · Member view,Compare packages,9.1 Matchmaking · Packages
+2.2 Home & Explore · Explore · Member view,Talk to a matchmaker,9.2 Matchmaking · Talk to a Matchmaker
+2.2 Home & Explore · Explore · Member view,See what Premium includes,6.3 Profile & Premium · Premium Benefits
+2.2 Home & Explore · Explore · Member view,See all,4.1 Groups · Group Discovery
+2.2 Home & Explore · Explore · Member view,Chindo Foodies12.4K members,4.4 Groups · Group Detail · Member preview
+2.2 Home & Explore · Explore · Member view,Travel Buddies8.7K members,4.4 Groups · Group Detail · Member preview
+2.2 Home & Explore · Explore · Member view,Anime & ACG15.1K members,4.4 Groups · Group Detail · Member preview
+2.2 Home & Explore · Explore · Member view,Learn about Premium,6.3 Profile & Premium · Premium Benefits
+2.2 Home & Explore · Explore · Member view,Home,2.1 Home & Explore · Home
+2.2 Home & Explore · Explore · Member view,Events,3.1 Events · Event List
+2.2 Home & Explore · Explore · Member view,Groups,4.1 Groups · Group Discovery
+2.2 Home & Explore · Explore · Member view,Chat5,5.1 Chat · Chat List
+2.3 Home & Explore · Explore · Premium view,Notifications,5.6 Chat · Notifications
+2.3 Home & Explore · Explore · Premium view,Profile,6.1 Profile & Premium · My Profile
+2.3 Home & Explore · Explore · Premium view,Learn more,9.5 Matchmaking · Landing
+2.3 Home & Explore · Explore · Premium view,Compare packages,9.1 Matchmaking · Packages
+2.3 Home & Explore · Explore · Premium view,Talk to a matchmaker,9.2 Matchmaking · Talk to a Matchmaker
+2.3 Home & Explore · Explore · Premium view,Open Discover Members,2.4 Home & Explore · Discover Members
+2.3 Home & Explore · Explore · Premium view,See all,4.1 Groups · Group Discovery
+2.3 Home & Explore · Explore · Premium view,Chindo Foodies12.4K members,4.3 Groups · Group Detail · Premium
+2.3 Home & Explore · Explore · Premium view,Travel Buddies8.7K members,4.3 Groups · Group Detail · Premium
+2.3 Home & Explore · Explore · Premium view,Anime & ACG15.1K members,4.3 Groups · Group Detail · Premium
+2.3 Home & Explore · Explore · Premium view,Manage,6.1 Profile & Premium · My Profile
+2.3 Home & Explore · Explore · Premium view,Home,2.1 Home & Explore · Home
+2.3 Home & Explore · Explore · Premium view,Explore,2.2 Home & Explore · Explore · Member view
+2.3 Home & Explore · Explore · Premium view,Events,3.1 Events · Event List
+2.3 Home & Explore · Explore · Premium view,Groups,4.1 Groups · Group Discovery
+2.3 Home & Explore · Explore · Premium view,Chat5,5.1 Chat · Chat List
+2.4 Home & Explore · Discover Members,Notifications,5.6 Chat · Notifications
+2.4 Home & Explore · Discover Members,Profile,6.1 Profile & Premium · My Profile
+2.4 Home & Explore · Discover Members,Filters,2.5 Home & Explore · Discover Filters
+2.4 Home & Explore · Discover Members,Jessica Jakarta,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Daniel Jakarta,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Michelle Tangerang,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Andreas Jakarta,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Celine Jakarta,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Kevin Bekasi,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Sabrina Jakarta,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Recommended,2.5 Home & Explore · Discover Filters
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,View Profile,2.6 Home & Explore · Member Profile
+2.4 Home & Explore · Discover Members,Message,5.3 Chat · Conversation
+2.4 Home & Explore · Discover Members,Home,2.1 Home & Explore · Home
+2.4 Home & Explore · Discover Members,Explore,2.2 Home & Explore · Explore · Member view
+2.4 Home & Explore · Discover Members,Events,3.1 Events · Event List
+2.4 Home & Explore · Discover Members,Groups,4.1 Groups · Group Discovery
+2.4 Home & Explore · Discover Members,Chat5,5.1 Chat · Chat List
+2.5 Home & Explore · Discover Filters,Back,2.4 Home & Explore · Discover Members
+2.5 Home & Explore · Discover Filters,Notifications,5.6 Chat · Notifications
+2.5 Home & Explore · Discover Filters,Profile,6.1 Profile & Premium · My Profile
+2.5 Home & Explore · Discover Filters,Close,2.4 Home & Explore · Discover Members
+2.5 Home & Explore · Discover Filters,Show 128 members,2.4 Home & Explore · Discover Members
+2.6 Home & Explore · Member Profile,Back,2.4 Home & Explore · Discover Members
+2.6 Home & Explore · Member Profile,Message,5.3 Chat · Conversation
+2.6 Home & Explore · Member Profile,Send Message,5.3 Chat · Conversation
+3.1 Events · Event List,Notifications,5.6 Chat · Notifications
+3.1 Events · Event List,Profile,6.1 Profile & Premium · My Profile
+3.1 Events · Event List,Explore Events,3.2 Events · Event Detail · Cafe Meetup
+3.1 Events · Event List,View Details,3.2 Events · Event Detail · Cafe Meetup
+3.1 Events · Event List,View Details,3.2 Events · Event Detail · Cafe Meetup
+3.1 Events · Event List,View Details,3.6 Events · Registration Closed
+3.1 Events · Event List,Home,2.1 Home & Explore · Home
+3.1 Events · Event List,Explore,2.2 Home & Explore · Explore · Member view
+3.1 Events · Event List,Groups,4.1 Groups · Group Discovery
+3.1 Events · Event List,Chat5,5.1 Chat · Chat List
+3.2 Events · Event Detail · Cafe Meetup,Back,3.1 Events · Event List
+3.2 Events · Event Detail · Cafe Meetup,Register Now,3.4 Events · Register · Yes / No
+3.3 Events · Event Detail · Chinatown,Back,3.1 Events · Event List
+3.3 Events · Event Detail · Chinatown,Register for Event,3.4 Events · Register · Yes / No
+3.4 Events · Register · Yes / No,No,3.3 Events · Event Detail · Chinatown
+3.4 Events · Register · Yes / No,"Yes, Register",3.7 Events · My Events
+3.5 Events · Cancel Registration,Keep my spot,3.3 Events · Event Detail · Chinatown
+3.5 Events · Cancel Registration,"Yes, cancel",3.7 Events · My Events
+3.6 Events · Registration Closed,Back,3.1 Events · Event List
+3.6 Events · Registration Closed,"Saturday Cafe MeetupSat, 16 Aug 202514:0",3.2 Events · Event Detail · Cafe Meetup
+3.6 Events · Registration Closed,"Chinatown Food TourSat, 18 Jan 202516:00",3.3 Events · Event Detail · Chinatown
+3.6 Events · Registration Closed,Home,2.1 Home & Explore · Home
+3.6 Events · Registration Closed,Explore,2.2 Home & Explore · Explore · Member view
+3.6 Events · Registration Closed,Events,3.1 Events · Event List
+3.6 Events · Registration Closed,Groups,4.1 Groups · Group Discovery
+3.6 Events · Registration Closed,Chat5,5.1 Chat · Chat List
+3.7 Events · My Events,My profile,6.1 Profile & Premium · My Profile
+3.7 Events · My Events,Open Chinatown Food Tour,3.3 Events · Event Detail · Chinatown
+3.7 Events · My Events,Manage registration for Chinatown Food T,3.5 Events · Cancel Registration
+3.7 Events · My Events,Open Coffee & Culture Meetup,3.2 Events · Event Detail · Cafe Meetup
+3.7 Events · My Events,Manage registration for Coffee & Culture,3.5 Events · Cancel Registration
+3.7 Events · My Events,Open Art & Heritage Walk,3.3 Events · Event Detail · Chinatown
+3.7 Events · My Events,Manage registration for Art & Heritage W,3.5 Events · Cancel Registration
+3.7 Events · My Events,Home,2.1 Home & Explore · Home
+3.7 Events · My Events,Explore,2.2 Home & Explore · Explore · Member view
+3.7 Events · My Events,Events,3.1 Events · Event List
+3.7 Events · My Events,Groups,4.1 Groups · Group Discovery
+3.7 Events · My Events,Chat5,5.1 Chat · Chat List
+4.1 Groups · Group Discovery,Notifications,5.6 Chat · Notifications
+4.1 Groups · Group Discovery,Profile,6.1 Profile & Premium · My Profile
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Chindo Foodies,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Travel Buddies,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Anime & ACG,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Chindo Professionals,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Photography Club,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Healthy Living,4.3 Groups · Group Detail · Premium
+4.1 Groups · Group Discovery,Home,2.1 Home & Explore · Home
+4.1 Groups · Group Discovery,Explore,2.2 Home & Explore · Explore · Member view
+4.1 Groups · Group Discovery,Events,3.1 Events · Event List
+4.1 Groups · Group Discovery,Chat5,5.1 Chat · Chat List
+4.2 Groups · My Groups,Notifications,5.6 Chat · Notifications
+4.2 Groups · My Groups,Profile,6.1 Profile & Premium · My Profile
+4.2 Groups · My Groups,Chindo Foodies 12.4K members • Active to,4.3 Groups · Group Detail · Premium
+4.2 Groups · My Groups,Travel Buddies 8.7K members • Active 2 h,4.3 Groups · Group Detail · Premium
+4.2 Groups · My Groups,Anime & ACG 15.1K members • Active today,4.3 Groups · Group Detail · Premium
+4.2 Groups · My Groups,Chindo Professionals 9.3K members • Acti,4.3 Groups · Group Detail · Premium
+4.2 Groups · My Groups,Photography Club 6.8K members • Active 1,4.3 Groups · Group Detail · Premium
+4.2 Groups · My Groups,Home,2.1 Home & Explore · Home
+4.2 Groups · My Groups,Explore,2.2 Home & Explore · Explore · Member view
+4.2 Groups · My Groups,Events,3.1 Events · Event List
+4.2 Groups · My Groups,Groups,4.1 Groups · Group Discovery
+4.2 Groups · My Groups,Chat5,5.1 Chat · Chat List
+4.3 Groups · Group Detail · Premium,Back,4.1 Groups · Group Discovery
+4.3 Groups · Group Detail · Premium,Home,2.1 Home & Explore · Home
+4.3 Groups · Group Detail · Premium,Explore,2.2 Home & Explore · Explore · Member view
+4.3 Groups · Group Detail · Premium,Events,3.1 Events · Event List
+4.3 Groups · Group Detail · Premium,Groups,4.1 Groups · Group Discovery
+4.3 Groups · Group Detail · Premium,Chat5,5.1 Chat · Chat List
+4.4 Groups · Group Detail · Member preview,Back,4.1 Groups · Group Discovery
+4.4 Groups · Group Detail · Member preview,See what Premium includes,6.3 Profile & Premium · Premium Benefits
+4.4 Groups · Group Detail · Member preview,Back to groups,4.1 Groups · Group Discovery
+4.4 Groups · Group Detail · Member preview,Home,2.1 Home & Explore · Home
+4.4 Groups · Group Detail · Member preview,Explore,2.2 Home & Explore · Explore · Member view
+4.4 Groups · Group Detail · Member preview,Events,3.1 Events · Event List
+4.4 Groups · Group Detail · Member preview,Groups,4.1 Groups · Group Discovery
+4.4 Groups · Group Detail · Member preview,Chat5,5.1 Chat · Chat List
+4.5 Groups · Group Chat,Back,4.3 Groups · Group Detail · Premium
+4.5 Groups · Group Chat,AnnouncementWeekend Food Hunt: Chinatown,3.2 Events · Event Detail · Cafe Meetup
+5.1 Chat · Chat List,Notifications,5.6 Chat · Notifications
+5.1 Chat · Chat List,Profile,6.1 Profile & Premium · My Profile
+5.1 Chat · Chat List,Cafe Besties Jessica: Let’s go this Satu,4.5 Groups · Group Chat
+5.1 Chat · Chat List,Daniel Sounds great! See you there! 😉 0,5.3 Chat · Conversation
+5.1 Chat · Chat List,Foodies Club Michelle: This place looks ,4.5 Groups · Group Chat
+5.1 Chat · Chat List,Jessica Have you tried this place? It’s ,5.3 Chat · Conversation
+5.1 Chat · Chat List,Jakarta Explorer Kevin: Who’s joining th,4.5 Groups · Group Chat
+5.1 Chat · Chat List,Michelle Photo Yesterday,5.3 Chat · Conversation
+5.1 Chat · Chat List,Tech & Career Andreas: Very helpful insi,4.5 Groups · Group Chat
+5.1 Chat · Chat List,Celine Let’s catch up soon! 2d ago,5.3 Chat · Conversation
+5.1 Chat · Chat List,Weekend Fun You: Nice! 🔥 3d ago,4.5 Groups · Group Chat
+5.1 Chat · Chat List,Chibi Official 📣 New event is coming ne,5.3 Chat · Conversation
+5.1 Chat · Chat List,Home,2.1 Home & Explore · Home
+5.1 Chat · Chat List,Explore,2.2 Home & Explore · Explore · Member view
+5.1 Chat · Chat List,Events,3.1 Events · Event List
+5.1 Chat · Chat List,Groups,4.1 Groups · Group Discovery
+5.2 Chat · New Chat · Pick a person,Notifications,5.6 Chat · Notifications
+5.2 Chat · New Chat · Pick a person,Profile,6.1 Profile & Premium · My Profile
+5.2 Chat · New Chat · Pick a person,Cafe Besties Jessica: Let’s go this Satu,4.5 Groups · Group Chat
+5.2 Chat · New Chat · Pick a person,Daniel Sounds great! See you there! 😉 0,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Foodies Club Michelle: This place looks ,4.5 Groups · Group Chat
+5.2 Chat · New Chat · Pick a person,Jessica Have you tried this place? It’s ,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Jakarta Explorer Kevin: Who’s joining th,4.5 Groups · Group Chat
+5.2 Chat · New Chat · Pick a person,Michelle Photo Yesterday,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Tech & Career Andreas: Very helpful insi,4.5 Groups · Group Chat
+5.2 Chat · New Chat · Pick a person,Celine Let’s catch up soon! 2d ago,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Weekend Fun You: Nice! 🔥 3d ago,4.5 Groups · Group Chat
+5.2 Chat · New Chat · Pick a person,Chibi Official 📣 New event is coming ne,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Message requests3 people want to chat wi,5.4 Chat · Message Requests
+5.2 Chat · New Chat · Pick a person,Michelle TanJakarta,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,DanielJakarta,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,JessicaJakarta,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,CelineJakarta,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,KevinBekasi,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,AndreasJakarta,5.3 Chat · Conversation
+5.2 Chat · New Chat · Pick a person,Home,2.1 Home & Explore · Home
+5.2 Chat · New Chat · Pick a person,Explore,2.2 Home & Explore · Explore · Member view
+5.2 Chat · New Chat · Pick a person,Events,3.1 Events · Event List
+5.2 Chat · New Chat · Pick a person,Groups,4.1 Groups · Group Discovery
+5.2 Chat · New Chat · Pick a person,Chat5,5.1 Chat · Chat List
+5.3 Chat · Conversation,Back to chats,5.1 Chat · Chat List
+5.3 Chat · Conversation,"Sat, 23 Aug 2025Open Board Game Night Ga",3.2 Events · Event Detail · Cafe Meetup
+5.4 Chat · Message Requests,Back,5.1 Chat · Chat List
+5.4 Chat · Message Requests,Notifications,5.6 Chat · Notifications
+5.4 Chat · Message Requests,Profile,6.1 Profile & Premium · My Profile
+5.4 Chat · Message Requests,Who can message me,8.1 Safety · Who Can Message Me
+5.4 Chat · Message Requests,Michelle Tan2h27 · Tangerang2 groups in ,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Decline,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Accept,5.3 Chat · Conversation
+5.4 Chat · Message Requests,Daniel1d28 · Jakarta1 group in common,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Decline,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Accept,5.3 Chat · Conversation
+5.4 Chat · Message Requests,Andreas3d29 · Jakarta,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Decline,5.5 Chat · Message Request Detail
+5.4 Chat · Message Requests,Accept,5.3 Chat · Conversation
+5.4 Chat · Message Requests,Declined and blockedReview who you decli,8.4 Safety · Blocked Accounts
+5.5 Chat · Message Request Detail,Back,5.4 Chat · Message Requests
+5.5 Chat · Message Request Detail,Notifications,5.6 Chat · Notifications
+5.5 Chat · Message Request Detail,Profile,6.1 Profile & Premium · My Profile
+5.5 Chat · Message Request Detail,Decline,5.4 Chat · Message Requests
+5.5 Chat · Message Request Detail,Accept and reply,5.3 Chat · Conversation
+5.5 Chat · Message Request Detail,"View full profileSee interests, groups, ",2.6 Home & Explore · Member Profile
+5.5 Chat · Message Request Detail,Block this memberThey cannot message you,8.2 Safety · Report a Member
+5.5 Chat · Message Request Detail,Report this memberTell us if something i,8.2 Safety · Report a Member
+5.6 Chat · Notifications,Back,2.1 Home & Explore · Home
+5.6 Chat · Notifications,Settings,7.1 Settings · Settings
+5.6 Chat · Notifications,Jessica mentioned you in Cafe Besties “@,4.5 Groups · Group Chat
+5.6 Chat · Notifications,New event announced Saturday Cafe Meetup,3.2 Events · Event Detail · Cafe Meetup
+5.6 Chat · Notifications,Daniel sent you a message request Would ,5.4 Chat · Message Requests
+5.6 Chat · Notifications,Your group has a new post Foodies Club s,4.3 Groups · Group Detail · Premium
+5.6 Chat · Notifications,Michelle liked your profile Michelle is ,2.6 Home & Explore · Member Profile
+5.6 Chat · Notifications,You’ve been added to a group Jakarta Exp,4.3 Groups · Group Detail · Premium
+5.6 Chat · Notifications,Event reminder Career & Life Sharing Ses,3.7 Events · My Events
+5.6 Chat · Notifications,You’re now a Premium Member! 🎉 Enjoy ex,6.6 Profile & Premium · Upgrade · Premium active
+5.6 Chat · Notifications,Andreas replied to your message “Let’s j,5.3 Chat · Conversation
+5.6 Chat · Notifications,New posts in Tech & Career 3 new convers,4.3 Groups · Group Detail · Premium
+6.1 Profile & Premium · My Profile,Back,2.1 Home & Explore · Home
+6.1 Profile & Premium · My Profile,Notifications,5.6 Chat · Notifications
+6.1 Profile & Premium · My Profile,Change photo,6.2 Profile & Premium · Edit Profile
+6.1 Profile & Premium · My Profile,Edit Profile,6.2 Profile & Premium · Edit Profile
+6.1 Profile & Premium · My Profile,Manage Plan,6.3 Profile & Premium · Premium Benefits
+6.1 Profile & Premium · My Profile,Edit Interests,6.2 Profile & Premium · Edit Profile
+6.1 Profile & Premium · My Profile,See All,4.2 Groups · My Groups
+6.1 Profile & Premium · My Profile,Matchmaking Journey,9.6 Matchmaking · My Journey
+6.1 Profile & Premium · My Profile,My Events,3.7 Events · My Events
+6.1 Profile & Premium · My Profile,Settings,7.1 Settings · Settings
+6.1 Profile & Premium · My Profile,Help & Support,7.4 Settings · Help & Support
+6.1 Profile & Premium · My Profile,Sign out,7.5 Settings · Sign Out
+6.2 Profile & Premium · Edit Profile,Back,2.1 Home & Explore · Home
+6.2 Profile & Premium · Edit Profile,Save Changes,2.1 Home & Explore · Home
+6.3 Profile & Premium · Premium Benefits,Back,6.1 Profile & Premium · My Profile
+6.3 Profile & Premium · Premium Benefits,Notifications,5.6 Chat · Notifications
+6.3 Profile & Premium · Premium Benefits,Profile,6.1 Profile & Premium · My Profile
+6.3 Profile & Premium · Premium Benefits,Matchmaking is a separate servicePackage,9.1 Matchmaking · Packages
+6.3 Profile & Premium · Premium Benefits,Upgrade to Premium,6.4 Profile & Premium · Upgrade · Choose plan
+6.4 Profile & Premium · Upgrade · Choose plan,Back,6.3 Profile & Premium · Premium Benefits
+6.4 Profile & Premium · Upgrade · Choose plan,Notifications,5.6 Chat · Notifications
+6.4 Profile & Premium · Upgrade · Choose plan,Profile,6.1 Profile & Premium · My Profile
+6.4 Profile & Premium · Upgrade · Choose plan,Continue,6.5 Profile & Premium · Upgrade · Review & pay
+6.5 Profile & Premium · Upgrade · Review & pay,Back,6.4 Profile & Premium · Upgrade · Choose plan
+6.5 Profile & Premium · Upgrade · Review & pay,Notifications,5.6 Chat · Notifications
+6.5 Profile & Premium · Upgrade · Review & pay,Profile,6.1 Profile & Premium · My Profile
+6.5 Profile & Premium · Upgrade · Review & pay,Change plan or payment method,6.4 Profile & Premium · Upgrade · Choose plan
+6.5 Profile & Premium · Upgrade · Review & pay,Confirm and pay,6.6 Profile & Premium · Upgrade · Premium active
+6.6 Profile & Premium · Upgrade · Premium active,Back,6.1 Profile & Premium · My Profile
+6.6 Profile & Premium · Upgrade · Premium active,Notifications,5.6 Chat · Notifications
+6.6 Profile & Premium · Upgrade · Premium active,Profile,6.1 Profile & Premium · My Profile
+6.6 Profile & Premium · Upgrade · Premium active,Discover membersBrowse profiles and say ,2.4 Home & Explore · Discover Members
+6.6 Profile & Premium · Upgrade · Premium active,Start a chatPick someone and send a mess,5.2 Chat · New Chat · Pick a person
+6.6 Profile & Premium · Upgrade · Premium active,Join an official groupGroups are created,4.1 Groups · Group Discovery
+6.6 Profile & Premium · Upgrade · Premium active,Go to Explore,2.3 Home & Explore · Explore · Premium view
+7.1 Settings · Settings,Back,6.1 Profile & Premium · My Profile
+7.1 Settings · Settings,Notifications,5.6 Chat · Notifications
+7.1 Settings · Settings,Profile,6.1 Profile & Premium · My Profile
+7.1 Settings · Settings,Linda ChenMember since Jan 2025 Premium ,6.1 Profile & Premium · My Profile
+7.1 Settings · Settings,"Account SettingsPersonal information, em",7.2 Settings · Account Settings
+7.1 Settings · Settings,NotificationsManage your notification pr,7.3 Settings · Notification Preferences
+7.1 Settings · Settings,Privacy & SafetyControl your privacy and,7.6 Settings · Privacy & Safety
+7.1 Settings · Settings,Matchmaking PreferencesManage your match,9.7 Matchmaking · Set Preferences
+7.1 Settings · Settings,"Support & OthersHelp, terms, and other s",7.4 Settings · Help & Support
+7.2 Settings · Account Settings,Back,7.1 Settings · Settings
+7.2 Settings · Account Settings,Notifications,5.6 Chat · Notifications
+7.2 Settings · Account Settings,Profile,6.1 Profile & Premium · My Profile
+7.3 Settings · Notification Preferences,Back,7.1 Settings · Settings
+7.3 Settings · Notification Preferences,Notifications,5.6 Chat · Notifications
+7.3 Settings · Notification Preferences,Profile,6.1 Profile & Premium · My Profile
+7.4 Settings · Help & Support,Back,7.1 Settings · Settings
+7.4 Settings · Help & Support,Notifications,5.6 Chat · Notifications
+7.4 Settings · Help & Support,Profile,6.1 Profile & Premium · My Profile
+7.4 Settings · Help & Support,Membership and PremiumWhat Premium inclu,6.3 Profile & Premium · Premium Benefits
+7.4 Settings · Help & Support,"EventsHow to confirm attendance, cancel,",3.1 Events · Event List
+7.4 Settings · Help & Support,GroupsWho can join official groups and h,4.1 Groups · Group Discovery
+7.4 Settings · Help & Support,"Chat and privacyMessage requests, who ca",8.1 Safety · Who Can Message Me
+7.4 Settings · Help & Support,MatchmakingHow the assisted service work,9.1 Matchmaking · Packages
+7.4 Settings · Help & Support,"Payments and receiptsPayment methods, re",7.2 Settings · Account Settings
+7.4 Settings · Help & Support,"Report a memberHarassment, spam, fake pr",8.2 Safety · Report a Member
+7.4 Settings · Help & Support,Community Guidelines,8.6 Safety · Community Guidelines
+7.4 Settings · Help & Support,Privacy & Safety,7.6 Settings · Privacy & Safety
+7.5 Settings · Sign Out,Back,6.1 Profile & Premium · My Profile
+7.5 Settings · Sign Out,Notifications,5.6 Chat · Notifications
+7.5 Settings · Sign Out,Profile,6.1 Profile & Premium · My Profile
+7.5 Settings · Sign Out,Cancel,7.1 Settings · Settings
+7.5 Settings · Sign Out,Sign out,1.2 Onboarding · Log In
+7.6 Settings · Privacy & Safety,Back,6.1 Profile & Premium · My Profile
+7.6 Settings · Privacy & Safety,Notifications,5.6 Chat · Notifications
+7.6 Settings · Privacy & Safety,Profile,6.1 Profile & Premium · My Profile
+7.6 Settings · Privacy & Safety,Profile PrivacyControl who can see your ,7.7 Settings · Profile Privacy
+7.6 Settings · Privacy & Safety,Safety FeaturesTools to help you stay sa,8.5 Safety · Safety Features
+7.6 Settings · Privacy & Safety,Blocked UsersManage your blocked members,8.4 Safety · Blocked Accounts
+7.6 Settings · Privacy & Safety,Report a MemberHelp us keep Chibi safe.,8.2 Safety · Report a Member
+7.6 Settings · Privacy & Safety,Community GuidelinesRead our rules and e,8.6 Safety · Community Guidelines
+7.7 Settings · Profile Privacy,Back,7.6 Settings · Privacy & Safety
+7.7 Settings · Profile Privacy,Notifications,5.6 Chat · Notifications
+7.7 Settings · Profile Privacy,Profile,6.1 Profile & Premium · My Profile
+8.1 Safety · Who Can Message Me,Back,7.6 Settings · Privacy & Safety
+8.1 Safety · Who Can Message Me,Notifications,5.6 Chat · Notifications
+8.1 Safety · Who Can Message Me,Profile,6.1 Profile & Premium · My Profile
+8.1 Safety · Who Can Message Me,Blocked accountsSee and manage who you b,8.4 Safety · Blocked Accounts
+8.2 Safety · Report a Member,Back,5.5 Chat · Message Request Detail
+8.2 Safety · Report a Member,Notifications,5.6 Chat · Notifications
+8.2 Safety · Report a Member,Profile,6.1 Profile & Premium · My Profile
+8.2 Safety · Report a Member,Submit report,8.3 Safety · Report Submitted
+8.3 Safety · Report Submitted,Back,5.1 Chat · Chat List
+8.3 Safety · Report Submitted,Notifications,5.6 Chat · Notifications
+8.3 Safety · Report Submitted,Profile,6.1 Profile & Premium · My Profile
+8.3 Safety · Report Submitted,Blocked accounts,8.4 Safety · Blocked Accounts
+8.3 Safety · Report Submitted,Back to Chat,5.1 Chat · Chat List
+8.3 Safety · Report Submitted,Help & SupportTalk to the Chibi team.,7.4 Settings · Help & Support
+8.3 Safety · Report Submitted,Safety featuresTools to control who reac,8.5 Safety · Safety Features
+8.3 Safety · Report Submitted,Community GuidelinesWhat is and is not a,8.6 Safety · Community Guidelines
+8.4 Safety · Blocked Accounts,Back,7.6 Settings · Privacy & Safety
+8.4 Safety · Blocked Accounts,Notifications,5.6 Chat · Notifications
+8.4 Safety · Blocked Accounts,Profile,6.1 Profile & Premium · My Profile
+8.4 Safety · Blocked Accounts,Who can message meLimit who may start a ,8.1 Safety · Who Can Message Me
+8.4 Safety · Blocked Accounts,Profile privacyChoose what others can se,7.7 Settings · Profile Privacy
+8.4 Safety · Blocked Accounts,"Safety featuresReporting, blocking, and ",8.5 Safety · Safety Features
+8.5 Safety · Safety Features,Back,7.6 Settings · Privacy & Safety
+8.5 Safety · Safety Features,Notifications,5.6 Chat · Notifications
+8.5 Safety · Safety Features,Profile,6.1 Profile & Premium · My Profile
+8.5 Safety · Safety Features,Report & BlockReport or block members wh,8.2 Safety · Report a Member
+8.5 Safety · Safety Features,Message FiltersWe automatically filter s,8.1 Safety · Who Can Message Me
+8.5 Safety · Safety Features,Safe Meeting TipsGuidelines for meeting ,8.6 Safety · Community Guidelines
+8.5 Safety · Safety Features,Support TeamOur team is here to help if ,7.4 Settings · Help & Support
+8.6 Safety · Community Guidelines,Back,7.6 Settings · Privacy & Safety
+8.6 Safety · Community Guidelines,Notifications,5.6 Chat · Notifications
+8.6 Safety · Community Guidelines,Profile,6.1 Profile & Premium · My Profile
+8.6 Safety · Community Guidelines,Be RespectfulTreat everyone with kindnes,8.7 Safety · Guideline · Be Respectful
+8.6 Safety · Community Guidelines,Report & SupportHelp us keep Chibi safe ,8.2 Safety · Report a Member
+8.6 Safety · Community Guidelines,Read Full Guidelines,8.7 Safety · Guideline · Be Respectful
+8.7 Safety · Guideline · Be Respectful,Back,8.6 Safety · Community Guidelines
+8.7 Safety · Guideline · Be Respectful,Notifications,5.6 Chat · Notifications
+8.7 Safety · Guideline · Be Respectful,Profile,6.1 Profile & Premium · My Profile
+8.7 Safety · Guideline · Be Respectful,Previous guideline,8.6 Safety · Community Guidelines
+8.7 Safety · Guideline · Be Respectful,Next guideline,8.6 Safety · Community Guidelines
+8.7 Safety · Guideline · Be Respectful,Report a Member,8.2 Safety · Report a Member
+9.1 Matchmaking · Packages,Back,2.2 Home & Explore · Explore · Member view
+9.1 Matchmaking · Packages,Notifications,5.6 Chat · Notifications
+9.1 Matchmaking · Packages,Profile,6.1 Profile & Premium · My Profile
+9.1 Matchmaking · Packages,Ask a matchmaker,9.2 Matchmaking · Talk to a Matchmaker
+9.1 Matchmaking · Packages,Choose Basic,9.3 Matchmaking · Confirm Package
+9.1 Matchmaking · Packages,Ask a matchmaker,9.2 Matchmaking · Talk to a Matchmaker
+9.1 Matchmaking · Packages,Choose Full-Service,9.3 Matchmaking · Confirm Package
+9.2 Matchmaking · Talk to a Matchmaker,Back,9.1 Matchmaking · Packages
+9.2 Matchmaking · Talk to a Matchmaker,Notifications,5.6 Chat · Notifications
+9.2 Matchmaking · Talk to a Matchmaker,Profile,6.1 Profile & Premium · My Profile
+9.2 Matchmaking · Talk to a Matchmaker,Send request,9.4 Matchmaking · Request Sent
+9.3 Matchmaking · Confirm Package,Back,9.1 Matchmaking · Packages
+9.3 Matchmaking · Confirm Package,Notifications,5.6 Chat · Notifications
+9.3 Matchmaking · Confirm Package,Profile,6.1 Profile & Premium · My Profile
+9.3 Matchmaking · Confirm Package,Compare packages again,9.1 Matchmaking · Packages
+9.3 Matchmaking · Confirm Package,Request this package,9.4 Matchmaking · Request Sent
+9.4 Matchmaking · Request Sent,Back,2.2 Home & Explore · Explore · Member view
+9.4 Matchmaking · Request Sent,Notifications,5.6 Chat · Notifications
+9.4 Matchmaking · Request Sent,Profile,6.1 Profile & Premium · My Profile
+9.4 Matchmaking · Request Sent,Back to Explore,2.2 Home & Explore · Explore · Member view
+9.4 Matchmaking · Request Sent,Edit my request,9.2 Matchmaking · Talk to a Matchmaker
+9.4 Matchmaking · Request Sent,Go to My Journey,9.6 Matchmaking · My Journey
+9.5 Matchmaking · Landing,Back,2.2 Home & Explore · Explore · Member view
+9.5 Matchmaking · Landing,Notifications,5.6 Chat · Notifications
+9.5 Matchmaking · Landing,Profile,6.1 Profile & Premium · My Profile
+9.5 Matchmaking · Landing,Learn More,9.1 Matchmaking · Packages
+9.5 Matchmaking · Landing,Get Started with MatchMaking,9.6 Matchmaking · My Journey
+9.5 Matchmaking · Landing,Lihat paket MatchmakingBasic Assisted da,9.1 Matchmaking · Packages
+9.6 Matchmaking · My Journey,Back,9.5 Matchmaking · Landing
+9.6 Matchmaking · My Journey,Notifications,5.6 Chat · Notifications
+9.6 Matchmaking · My Journey,Profile,6.1 Profile & Premium · My Profile
+9.6 Matchmaking · My Journey,Continue,9.7 Matchmaking · Set Preferences
+9.6 Matchmaking · My Journey,View Profile,6.1 Profile & Premium · My Profile
+9.6 Matchmaking · My Journey,Complete Now,9.7 Matchmaking · Set Preferences
+9.6 Matchmaking · My Journey,View Details,9.1 Matchmaking · Packages
+9.6 Matchmaking · My Journey,Matches Introduced2Including 1 ongoing c,9.9 Matchmaking · Potential Matches
+9.7 Matchmaking · Set Preferences,Back,9.6 Matchmaking · My Journey
+9.7 Matchmaking · Set Preferences,Notifications,5.6 Chat · Notifications
+9.7 Matchmaking · Set Preferences,Profile,6.1 Profile & Premium · My Profile
+9.7 Matchmaking · Set Preferences,Save and Continue,9.8 Matchmaking · Preferences Completed
+9.8 Matchmaking · Preferences Completed,Back,9.7 Matchmaking · Set Preferences
+9.8 Matchmaking · Preferences Completed,Notifications,5.6 Chat · Notifications
+9.8 Matchmaking · Preferences Completed,Profile,6.1 Profile & Premium · My Profile
+9.8 Matchmaking · Preferences Completed,We’re Finding Your MatchesOur matchmaker,9.9 Matchmaking · Potential Matches
+9.8 Matchmaking · Preferences Completed,Need to Update Your Preferences?You can ,9.7 Matchmaking · Set Preferences
+9.9 Matchmaking · Potential Matches,Back,9.8 Matchmaking · Preferences Completed
+9.9 Matchmaking · Potential Matches,Notifications,5.6 Chat · Notifications
+9.9 Matchmaking · Potential Matches,Profile,6.1 Profile & Premium · My Profile
+9.9 Matchmaking · Potential Matches,"Daniel, 27",9.10 Matchmaking · Match Introduction
+9.9 Matchmaking · Potential Matches,"Alicia, 25",9.10 Matchmaking · Match Introduction
+9.9 Matchmaking · Potential Matches,"Kevin, 29",9.10 Matchmaking · Match Introduction
+9.10 Matchmaking · Match Introduction,Back,9.9 Matchmaking · Potential Matches
+9.10 Matchmaking · Match Introduction,Notifications,5.6 Chat · Notifications
+9.10 Matchmaking · Match Introduction,Profile,6.1 Profile & Premium · My Profile
+9.10 Matchmaking · Match Introduction,Alicia & DanielBoth of you are intereste,9.11 Matchmaking · Introduction Scheduled
+9.10 Matchmaking · Match Introduction,Back to My Journey,9.6 Matchmaking · My Journey
+9.11 Matchmaking · Introduction Scheduled,Back,9.10 Matchmaking · Match Introduction
+9.11 Matchmaking · Introduction Scheduled,Notifications,5.6 Chat · Notifications
+9.11 Matchmaking · Introduction Scheduled,Profile,6.1 Profile & Premium · My Profile
+9.11 Matchmaking · Introduction Scheduled,Open the ongoing introduction,9.12 Matchmaking · Ongoing Introduction
+9.11 Matchmaking · Introduction Scheduled,View Full Profile,2.6 Home & Explore · Member Profile
+9.12 Matchmaking · Ongoing Introduction,Back,9.11 Matchmaking · Introduction Scheduled
+9.12 Matchmaking · Ongoing Introduction,Notifications,5.6 Chat · Notifications
+9.12 Matchmaking · Ongoing Introduction,Profile,6.1 Profile & Premium · My Profile
+9.12 Matchmaking · Ongoing Introduction,Contact Matchmaker,9.2 Matchmaking · Talk to a Matchmaker
+9.12 Matchmaking · Ongoing Introduction,Mark as Completed,9.6 Matchmaking · My Journey
+10.1 System · Empty States,Back,2.1 Home & Explore · Home
+10.1 System · Empty States,Notifications,5.6 Chat · Notifications
+10.1 System · Empty States,Profile,6.1 Profile & Premium · My Profile
+10.1 System · Empty States,Find someone to chat with,5.2 Chat · New Chat · Pick a person
+10.1 System · Empty States,Who can message me,8.1 Safety · Who Can Message Me
+10.1 System · Empty States,Browse official events,3.1 Events · Event List
+10.1 System · Empty States,See official groups,4.1 Groups · Group Discovery
+10.1 System · Empty States,Clear filters,2.5 Home & Explore · Discover Filters
+10.1 System · Empty States,Browse events,3.1 Events · Event List
+10.2 System · Error States,Back,2.1 Home & Explore · Home
+10.2 System · Error States,Notifications,5.6 Chat · Notifications
+10.2 System · Error States,Profile,6.1 Profile & Premium · My Profile
+10.2 System · Error States,Try again,2.1 Home & Explore · Home
+10.2 System · Error States,Offline view,3.7 Events · My Events
+10.2 System · Error States,Reload,2.1 Home & Explore · Home
+10.2 System · Error States,Back to Events,3.1 Events · Event List
+10.2 System · Error States,See what Premium includes,6.3 Profile & Premium · Premium Benefits
+10.2 System · Error States,Not now,2.1 Home & Explore · Home
+10.3 System · Components,Back,2.1 Home & Explore · Home
+10.3 System · Components,Notifications,5.6 Chat · Notifications
+10.3 System · Components,Profile,6.1 Profile & Premium · My Profile
+10.3 System · Components,See what Premium includes,6.3 Profile & Premium · Premium Benefits

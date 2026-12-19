@@ -1,0 +1,42 @@
+CHIBI – CHINDO BESTIE · PAKET EKSPOR KE FIGMA
+=============================================
+
+Isi folder
+- plugin/              -> plugin Figma (manifest.json, code.js, ui.html)
+- frames/              -> 64 layar, masing-masing dalam .svg (layer bisa diedit) dan .png (2x, persis sama)
+- flow-map.csv         -> daftar 466 sambungan prototype (dari layar, tombol yang diklik, ke layar)
+
+CARA 1 (disarankan): impor lengkap + prototype otomatis
+Butuh aplikasi Figma desktop (plugin development tidak bisa dijalankan di browser).
+1. Buka folder docs/design/figma/ pada proyek Chibi.
+2. Buka file Figma yang diinginkan (atau buat file baru).
+3. Menu Plugins > Development > Import plugin from manifest... lalu pilih
+   plugin/manifest.json
+4. Jalankan: Plugins > Development > Chibi App Import.
+5. Klik kotak "Choose files", masuk ke folder frames, pilih SEMUA file (Ctrl/Cmd + A), lalu Open.
+6. Pilih "Editable layers" (disarankan) atau "Exact images", lalu klik Import.
+Hasilnya: halaman baru "Chibi App · Screens & Prototype" berisi
+- 64 frame dengan nama sesuai alur (1.1 Onboarding · Splash ... 10.3 System · Components),
+  disusun per baris seperti di canvas, lengkap dengan judul tiap bagian dan catatan alur;
+- 466 sambungan prototype (On click > Navigate to, dissolve 200 ms);
+- 7 flow starting point: Main flow · Splash, Events, Groups, Chat, Premium upgrade,
+  Settings & safety, Matchmaking.
+7. Di panel Prototype pilih Device: iPhone 13 / 14 (390 x 844), lalu klik Present.
+
+CARA 2: tanpa plugin
+Seret (drag & drop) file .svg dari folder frames ke canvas Figma. Setiap file jadi satu frame
+dengan layer yang bisa diedit, tetapi tanpa sambungan prototype. File .png bisa dipakai bila
+hanya butuh gambar layar yang persis.
+
+Catatan
+- Font: Plus Jakarta Sans, Nunito, Playfair Display, Dancing Script (semuanya Google Fonts,
+  tersedia di Figma). Bila ada font yang tidak tersedia, Figma memakai font pengganti.
+- Layar yang panjang (mis. 7.3 Notifications, 10.3 Components) dibuat setinggi isinya,
+  jadi bisa di-scroll saat Present. Bottom navigation ikut di bagian bawah frame; bila ingin
+  menempel saat scroll, pilih layernya lalu set Position > Fixed.
+- Bayangan halus kartu tidak ikut di versi SVG. Beberapa elemen dekoratif (foto dengan efek
+  fade, teks miring, avatar berbingkai) masuk sebagai gambar agar tampilannya tetap sama.
+- Hotspot prototype ada di grup "Prototype hotspots" (transparan dan terkunci) di setiap frame.
+  Hapus atau geser bila Anda mengubah tata letak layar.
+- Bila ada SVG yang gagal diimpor, plugin otomatis memakai PNG layar tersebut dan menuliskannya
+  di jendela plugin.
