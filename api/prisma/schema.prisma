@@ -1,0 +1,1222 @@
+// =============================================================================
+// Chibi — Schema Database v2
+// Konvensi:
+//   - ID entitas: 8 karakter (fungsi gen_short_id(), lihat migrasi awal).
+//   - ID volume tinggi (messages, audit_logs, notifications): BigInt berurut.
+//   - Waktu timestamptz (UTC), uang Int Rupiah.
+//   - Nama tabel snake_case via @@map.
+// =============================================================================
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+// URL koneksi diatur di prisma.config.ts (Prisma 7).
+datasource db {
+  provider = "postgresql"
+}
+
+// ----------------------------------------------------------------- enums
+enum RoleCode {
+  USER
+  MATCHMAKER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+enum TokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum WhoCanMessage {
+  EVERYONE
+  PREMIUM
+  NOBODY
+}
+
+enum ProfileVisibility {
+  MEMBERS
+  PREMIUM
+  HIDDEN
+}
+
+enum MediaPurpose {
+  AVATAR
+  PHOTO
+  EVENT_COVER
+  GROUP_COVER
+  PAYMENT_PROOF
+  REFUND_PROOF
+  CHAT
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum ProductType {
+  PREMIUM
+  MATCHMAKING
+  EVENT_TICKET
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  AWAITING_VERIFICATION
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  MANUAL_TRANSFER
+}
+
+enum PaymentProofStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RefundReason {
+  EVENT_CANCELLED
+  ADMIN_DECISION
+}
+
+enum RefundStatus {
+  AWAITING_ACCOUNT
+  READY
+  PROCESSED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  GRACE
+  EXPIRED
+  CANCELLED
+}
+
+enum EventCategory {
+  FOOD_DRINK
+  SOCIAL
+  LEARNING
+  OUTDOOR
+  CAREER
+  HOBBY
+}
+
+enum EventType {
+  COMMUNITY
+  WORKSHOP
+  HANGOUT
+  TRIP
+  CLASS
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  CANCELLED
+  COMPLETED
+}
+
+enum RegistrationStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  EXPIRED
+  ATTENDED
+  NO_SHOW
+}
+
+enum GroupCategory {
+  FOOD
+  TRAVEL
+  CULTURE
+  HOBBIES
+  CAREER
+  LIFESTYLE
+  HEALTH
+}
+
+enum GroupStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum GroupMemberRole {
+  MEMBER
+  MODERATOR
+  OWNER
+}
+
+enum GroupMemberStatus {
+  ACTIVE
+  FROZEN
+  LEFT
+  REMOVED
+}
+
+enum ConversationType {
+  DIRECT
+  GROUP
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  EVENT_CARD
+  LOCATION_CARD
+  SYSTEM
+}
+
+enum MessageRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum ReportTargetType {
+  USER
+  MESSAGE
+  GROUP_POST
+}
+
+enum ReportReason {
+  SPAM
+  HARASSMENT
+  FAKE_PROFILE
+  SCAM
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACTION_TAKEN
+  DISMISSED
+}
+
+enum ModerationActionType {
+  WARN
+  SUSPEND
+  BAN
+  UNBAN
+  REMOVE_CONTENT
+}
+
+enum NotificationType {
+  PAYMENT
+  SUBSCRIPTION
+  EVENT
+  MESSAGE
+  REQUEST
+  MATCHMAKING
+  GROUP
+  SYSTEM
+}
+
+enum ConsentType {
+  TERMS
+  PRIVACY
+  MATCHMAKING_DATA
+  MARKETING
+}
+
+enum MaritalStatus {
+  SINGLE
+  DIVORCED
+  WIDOWED
+}
+
+enum MatchIntent {
+  MARRIAGE
+  GET_TO_KNOW
+}
+
+enum EngagementStatus {
+  CONSULTATION
+  AWAITING_PAYMENT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ProposalStatus {
+  SENT_TO_CLIENT
+  SENT_TO_CANDIDATE
+  MATCHED
+  DECLINED
+  EXPIRED
+}
+
+enum IntroductionStatus {
+  SCHEDULING
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum AuditActorType {
+  USER
+  STAFF
+  SYSTEM
+}
+
+enum AuditCategory {
+  AUTH
+  PROFILE
+  BILLING
+  SUBSCRIPTION
+  EVENT
+  GROUP
+  CHAT
+  SAFETY
+  MATCHMAKING
+  ADMIN
+  SYSTEM
+}
+
+// ======================================================= IDENTITY & RBAC
+model User {
+  id              String     @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  email           String     @unique
+  passwordHash    String?
+  status          UserStatus @default(ACTIVE)
+  emailVerifiedAt DateTime?  @db.Timestamptz(3)
+  lastLoginAt     DateTime?  @db.Timestamptz(3)
+  suspendedUntil  DateTime?  @db.Timestamptz(3)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime?  @db.Timestamptz(3)
+
+  profile            Profile?
+  settings           UserSettings?
+  matchmakingProfile MatchmakingProfile?
+  authAccounts       AuthAccount[]
+  sessions           Session[]
+  verificationTokens VerificationToken[]
+  roles              UserRole[]            @relation("UserRoles")
+  grantedRoles       UserRole[]            @relation("RoleGrantedBy")
+  interests          ProfileInterest[]
+  photos             ProfilePhoto[]
+  media              Media[]
+  consents           Consent[]
+
+  orders                Order[]
+  reviewedProofs        PaymentProof[]  @relation("ProofReviewer")
+  processedRefunds      Refund[]        @relation("RefundProcessor")
+  subscription          Subscription?
+
+  createdEvents       Event[]             @relation("EventCreator")
+  registrations       EventRegistration[] @relation("Registrant")
+  checkedInRegistrations EventRegistration[] @relation("CheckedInBy")
+  savedEvents         SavedEvent[]
+
+  createdGroups    Group[]            @relation("GroupCreator")
+  groupMemberships GroupMember[]
+  groupPosts       GroupPost[]
+  groupComments    GroupPostComment[]
+
+  conversationMembers ConversationMember[]
+  sentMessages        Message[]
+  sentRequests        MessageRequest[]     @relation("RequestFrom")
+  receivedRequests    MessageRequest[]     @relation("RequestTo")
+
+  blocksMade      Block[]            @relation("Blocker")
+  blocksReceived  Block[]            @relation("Blocked")
+  reportsFiled    Report[]           @relation("Reporter")
+  reportsAgainst  Report[]           @relation("ReportedUser")
+  reportsAssigned Report[]           @relation("ReportAssignee")
+  moderationsReceived ModerationAction[] @relation("ModerationTarget")
+  moderationsTaken    ModerationAction[] @relation("ModerationActor")
+
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+
+  engagementsAsClient     MatchmakingEngagement[] @relation("EngagementClient")
+  engagementsAsMatchmaker MatchmakingEngagement[] @relation("EngagementMatchmaker")
+  proposalsAsCandidate    MatchProposal[]         @relation("ProposalCandidate")
+  proposalsMade           MatchProposal[]         @relation("ProposalAuthor")
+  introFeedback           IntroductionFeedback[]
+  matchmakerNotes         MatchmakerNote[]
+
+  auditLogs AuditLog[]
+
+  @@index([status, createdAt])
+  @@map("users")
+}
+
+model AuthAccount {
+  id             String       @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId         String       @db.VarChar(8)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       AuthProvider
+  providerUserId String
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@map("auth_accounts")
+}
+
+model Session {
+  id               String    @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId           String    @db.VarChar(8)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime  @db.Timestamptz(3)
+  lastUsedAt       DateTime  @default(now()) @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  replacedById     String?   @db.VarChar(8)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, revokedAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id        String    @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId    String    @db.VarChar(8)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      TokenType
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, type])
+  @@map("verification_tokens")
+}
+
+model Role {
+  id          String           @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  code        RoleCode         @unique
+  name        String
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  code        String           @unique
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @db.VarChar(8)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permissionId String     @db.VarChar(8)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId      String   @db.VarChar(8)
+  user        User     @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  roleId      String   @db.VarChar(8)
+  role        Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  grantedById String?  @db.VarChar(8)
+  grantedBy   User?    @relation("RoleGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
+  grantedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+// ======================================================= PROFILE & PRIVACY
+model Profile {
+  userId        String    @id @db.VarChar(8)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName   String
+  username      String?   @unique
+  bio           String?
+  city          String?
+  district      String?
+  occupation    String?
+  company       String?
+  avatarMediaId String?   @db.VarChar(8)
+  avatar        Media?    @relation("ProfileAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  lookingFor    String[]  @default([])
+  statusTags    String[]  @default([])
+  socials       Json      @default("{}")
+  verifiedAt    DateTime? @db.Timestamptz(3)
+  verifiedById  String?   @db.VarChar(8)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([city])
+  @@map("profiles")
+}
+
+model Interest {
+  id       String            @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  slug     String            @unique
+  name     String
+  category String
+  users    ProfileInterest[]
+
+  @@map("interests")
+}
+
+model ProfileInterest {
+  userId     String   @db.VarChar(8)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interestId String   @db.VarChar(8)
+  interest   Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@id([userId, interestId])
+  @@index([interestId])
+  @@map("profile_interests")
+}
+
+model ProfilePhoto {
+  id        String @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId    String @db.VarChar(8)
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaId   String @db.VarChar(8)
+  media     Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  sortOrder Int    @default(0)
+
+  @@index([userId, sortOrder])
+  @@map("profile_photos")
+}
+
+model UserSettings {
+  userId            String            @id @db.VarChar(8)
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  whoCanMessage     WhoCanMessage     @default(PREMIUM)
+  profileVisibility ProfileVisibility @default(MEMBERS)
+  showInDiscover    Boolean           @default(true)
+  openToMatchmaking Boolean           @default(false)
+  notificationPrefs Json              @default("{}")
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@map("user_settings")
+}
+
+model Media {
+  id         String          @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  ownerId    String?         @db.VarChar(8)
+  owner      User?           @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  purpose    MediaPurpose
+  driver     String
+  storageKey String
+  url        String?
+  mimeType   String
+  sizeBytes  Int
+  visibility MediaVisibility
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+
+  avatarOf        Profile[]      @relation("ProfileAvatar")
+  photos          ProfilePhoto[]
+  eventCovers     Event[]
+  groupCovers     Group[]
+  paymentProofs   PaymentProof[]
+  refundProofs    Refund[]
+  messages        Message[]
+
+  @@index([ownerId, purpose])
+  @@map("media")
+}
+
+model Consent {
+  id        String      @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId    String      @db.VarChar(8)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ConsentType
+  version   String
+  grantedAt DateTime    @default(now()) @db.Timestamptz(3)
+  revokedAt DateTime?   @db.Timestamptz(3)
+  ip        String?
+
+  @@index([userId, type, revokedAt])
+  @@map("consents")
+}
+
+// ================================================================ BILLING
+model Product {
+  id           String      @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  type         ProductType
+  code         String      @unique
+  name         String
+  description  String      @default("")
+  price        Int
+  durationDays Int?
+  introQuota   Int?
+  features     String[]    @default([])
+  isActive     Boolean     @default(true)
+  sortOrder    Int         @default(0)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+
+  orders        Order[]
+  subscriptions Subscription[]
+  engagements   MatchmakingEngagement[]
+
+  @@index([type, isActive])
+  @@map("products")
+}
+
+model BankAccount {
+  id            String   @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  bankName      String
+  accountNumber String
+  accountHolder String
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("bank_accounts")
+}
+
+model Order {
+  id                  String      @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  invoiceNo           String      @unique
+  userId              String      @db.VarChar(8)
+  user                User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  productType         ProductType
+  productId           String?     @db.VarChar(8)
+  product             Product?    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  itemName            String
+  baseAmount          Int
+  uniqueCode          Int
+  totalAmount         Int
+  status              OrderStatus @default(AWAITING_PAYMENT)
+  /// Snapshot rekening tujuan saat invoice dibuat.
+  bankSnapshot        Json
+  expiresAt           DateTime    @db.Timestamptz(3)
+  paidAt              DateTime?   @db.Timestamptz(3)
+  cancelledAt         DateTime?   @db.Timestamptz(3)
+  createdAt           DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime    @updatedAt @db.Timestamptz(3)
+
+  registration       EventRegistration?
+  engagement         MatchmakingEngagement?
+  proofs             PaymentProof[]
+  refund             Refund?
+  subscriptionPeriod SubscriptionPeriod?
+
+  @@index([status, expiresAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("orders")
+}
+
+model PaymentProof {
+  id                String             @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  orderId           String             @db.VarChar(8)
+  order             Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method            PaymentMethod      @default(MANUAL_TRANSFER)
+  senderBank        String
+  senderName        String
+  transferredAmount Int
+  transferredAt     DateTime           @db.Timestamptz(3)
+  proofMediaId      String             @db.VarChar(8)
+  proofMedia        Media              @relation(fields: [proofMediaId], references: [id], onDelete: Restrict)
+  status            PaymentProofStatus @default(PENDING)
+  reviewedById      String?            @db.VarChar(8)
+  reviewedBy        User?              @relation("ProofReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt        DateTime?          @db.Timestamptz(3)
+  rejectReason      String?
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@map("payment_proofs")
+}
+
+model Refund {
+  id                 String       @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  refundNo           String       @unique
+  orderId            String       @unique @db.VarChar(8)
+  order              Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  amount             Int
+  reason             RefundReason
+  status             RefundStatus @default(AWAITING_ACCOUNT)
+  destinationBank    String?
+  destinationAccount String?
+  destinationName    String?
+  proofMediaId       String?      @db.VarChar(8)
+  proofMedia         Media?       @relation(fields: [proofMediaId], references: [id], onDelete: SetNull)
+  processedById      String?      @db.VarChar(8)
+  processedBy        User?        @relation("RefundProcessor", fields: [processedById], references: [id], onDelete: SetNull)
+  processedAt        DateTime?    @db.Timestamptz(3)
+  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("refunds")
+}
+
+model DocumentSequence {
+  prefix     String
+  period     String
+  lastNumber Int    @default(0)
+
+  @@id([prefix, period])
+  @@map("document_sequences")
+}
+
+model Subscription {
+  id                 String             @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId             String             @unique @db.VarChar(8)
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId          String             @db.VarChar(8)
+  product            Product            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  status             SubscriptionStatus
+  currentPeriodStart DateTime           @db.Timestamptz(3)
+  currentPeriodEnd   DateTime           @db.Timestamptz(3)
+  graceEndsAt        DateTime           @db.Timestamptz(3)
+  /// Pengingat terakhir yang sudah dikirim (mis. "before-7", "grace-1") agar tidak ganda.
+  lastReminderKey    String?
+  cancelledAt        DateTime?          @db.Timestamptz(3)
+  createdAt          DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+
+  periods SubscriptionPeriod[]
+
+  @@index([status, currentPeriodEnd])
+  @@index([status, graceEndsAt])
+  @@map("subscriptions")
+}
+
+model SubscriptionPeriod {
+  id             String       @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  subscriptionId String       @db.VarChar(8)
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  orderId        String       @unique @db.VarChar(8)
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  periodStart    DateTime     @db.Timestamptz(3)
+  periodEnd      DateTime     @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([subscriptionId, periodStart])
+  @@map("subscription_periods")
+}
+
+// ================================================================= EVENTS
+model Event {
+  id                   String        @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  slug                 String        @unique
+  title                String
+  subtitle             String?
+  description          String
+  category             EventCategory
+  type                 EventType     @default(COMMUNITY)
+  coverMediaId         String?       @db.VarChar(8)
+  coverMedia           Media?        @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  coverUrl             String?
+  startsAt             DateTime      @db.Timestamptz(3)
+  endsAt               DateTime      @db.Timestamptz(3)
+  venueName            String
+  address              String
+  city                 String
+  mapsUrl              String?
+  capacity             Int?
+  price                Int           @default(0)
+  isPremiumOnly        Boolean       @default(false)
+  premiumEarlyAccessAt DateTime?     @db.Timestamptz(3)
+  publicRegistrationAt DateTime?     @db.Timestamptz(3)
+  registrationClosesAt DateTime?     @db.Timestamptz(3)
+  status               EventStatus   @default(DRAFT)
+  createdById          String        @db.VarChar(8)
+  createdBy            User          @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  publishedAt          DateTime?     @db.Timestamptz(3)
+  cancelReason         String?
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt            DateTime?     @db.Timestamptz(3)
+
+  registrations EventRegistration[]
+  saves         SavedEvent[]
+
+  @@index([status, startsAt])
+  @@map("events")
+}
+
+model EventRegistration {
+  id               String             @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  eventId          String             @db.VarChar(8)
+  event            Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId           String             @db.VarChar(8)
+  user             User               @relation("Registrant", fields: [userId], references: [id], onDelete: Cascade)
+  status           RegistrationStatus
+  orderId          String?            @unique @db.VarChar(8)
+  order            Order?             @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  holdExpiresAt    DateTime?          @db.Timestamptz(3)
+  waitlistedAt     DateTime?          @db.Timestamptz(3)
+  checkInCode      String?            @unique @db.VarChar(6)
+  checkedInAt      DateTime?          @db.Timestamptz(3)
+  checkedInById    String?            @db.VarChar(8)
+  checkedInBy      User?              @relation("CheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  cancelledAt      DateTime?          @db.Timestamptz(3)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([eventId, userId])
+  @@index([eventId, status])
+  @@index([userId, status])
+  @@map("event_registrations")
+}
+
+model SavedEvent {
+  userId    String   @db.VarChar(8)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventId   String   @db.VarChar(8)
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, eventId])
+  @@map("saved_events")
+}
+
+// ================================================================= GROUPS
+model Group {
+  id             String        @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  slug           String        @unique
+  name           String
+  description    String
+  category       GroupCategory
+  coverMediaId   String?       @db.VarChar(8)
+  coverMedia     Media?        @relation(fields: [coverMediaId], references: [id], onDelete: SetNull)
+  coverUrl       String?
+  rules          String[]      @default([])
+  isOfficial     Boolean       @default(true)
+  status         GroupStatus   @default(ACTIVE)
+  memberCount    Int           @default(0)
+  conversationId String?       @unique @db.VarChar(8)
+  conversation   Conversation? @relation("GroupConversation", fields: [conversationId], references: [id], onDelete: SetNull)
+  createdById    String        @db.VarChar(8)
+  createdBy      User          @relation("GroupCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?     @db.Timestamptz(3)
+
+  members GroupMember[]
+  posts   GroupPost[]
+
+  @@index([status, category])
+  @@map("groups")
+}
+
+model GroupMember {
+  groupId  String            @db.VarChar(8)
+  group    Group             @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String            @db.VarChar(8)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     GroupMemberRole   @default(MEMBER)
+  status   GroupMemberStatus @default(ACTIVE)
+  joinedAt DateTime          @default(now()) @db.Timestamptz(3)
+  frozenAt DateTime?         @db.Timestamptz(3)
+  leftAt   DateTime?         @db.Timestamptz(3)
+
+  @@id([groupId, userId])
+  @@index([userId, status])
+  @@map("group_members")
+}
+
+model GroupPost {
+  id        String             @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  groupId   String             @db.VarChar(8)
+  group     Group              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  authorId  String             @db.VarChar(8)
+  author    User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  mediaIds  String[]           @default([])
+  pinnedAt  DateTime?          @db.Timestamptz(3)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  deletedAt DateTime?          @db.Timestamptz(3)
+
+  comments GroupPostComment[]
+  reports  Report[]
+
+  @@index([groupId, createdAt(sort: Desc)])
+  @@map("group_posts")
+}
+
+model GroupPostComment {
+  id        String    @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  postId    String    @db.VarChar(8)
+  post      GroupPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String    @db.VarChar(8)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  @@index([postId, createdAt])
+  @@map("group_post_comments")
+}
+
+// ============================================================== MESSAGING
+model Conversation {
+  id            String           @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  type          ConversationType
+  /// Dua userId terurut "a:b" untuk DIRECT; mencegah DM ganda.
+  directKey     String?          @unique
+  lastMessageId BigInt?
+  lastMessageAt DateTime?        @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+
+  group          Group?               @relation("GroupConversation")
+  members        ConversationMember[]
+  messages       Message[]
+  requests       MessageRequest[]
+  introductions  Introduction[]
+
+  @@index([lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+model ConversationMember {
+  conversationId    String       @db.VarChar(8)
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId            String       @db.VarChar(8)
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadMessageId BigInt?
+  lastReadAt        DateTime?    @db.Timestamptz(3)
+  mutedUntil        DateTime?    @db.Timestamptz(3)
+  archivedAt        DateTime?    @db.Timestamptz(3)
+  joinedAt          DateTime     @default(now()) @db.Timestamptz(3)
+  leftAt            DateTime?    @db.Timestamptz(3)
+
+  @@id([conversationId, userId])
+  @@index([userId, leftAt])
+  @@map("conversation_members")
+}
+
+model Message {
+  id              BigInt       @id @default(autoincrement())
+  conversationId  String       @db.VarChar(8)
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String?      @db.VarChar(8)
+  sender          User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  clientMessageId String?
+  type            MessageType  @default(TEXT)
+  body            String       @default("")
+  payload         Json?
+  mediaId         String?      @db.VarChar(8)
+  media           Media?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  editedAt        DateTime?    @db.Timestamptz(3)
+  deletedAt       DateTime?    @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+
+  reports Report[]
+
+  @@unique([senderId, clientMessageId])
+  @@index([conversationId, id(sort: Desc)])
+  @@map("messages")
+}
+
+model MessageRequest {
+  id             String               @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  fromUserId     String               @db.VarChar(8)
+  fromUser       User                 @relation("RequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUserId       String               @db.VarChar(8)
+  toUser         User                 @relation("RequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  firstMessage   String
+  status         MessageRequestStatus @default(PENDING)
+  conversationId String?              @db.VarChar(8)
+  conversation   Conversation?        @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  respondedAt    DateTime?            @db.Timestamptz(3)
+  expiresAt      DateTime             @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+
+  @@index([toUserId, status, createdAt(sort: Desc)])
+  @@index([fromUserId, toUserId, status])
+  @@map("message_requests")
+}
+
+// ===================================================== SAFETY & MODERATION
+model Block {
+  blockerId String   @db.VarChar(8)
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String   @db.VarChar(8)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+model Report {
+  id               String           @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  reporterId       String           @db.VarChar(8)
+  reporter         User             @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType       ReportTargetType
+  targetUserId     String           @db.VarChar(8)
+  targetUser       User             @relation("ReportedUser", fields: [targetUserId], references: [id], onDelete: Cascade)
+  targetMessageId  BigInt?
+  targetMessage    Message?         @relation(fields: [targetMessageId], references: [id], onDelete: SetNull)
+  targetPostId     String?          @db.VarChar(8)
+  targetPost       GroupPost?       @relation(fields: [targetPostId], references: [id], onDelete: SetNull)
+  reason           ReportReason
+  description      String           @default("")
+  evidenceMediaIds String[]         @default([])
+  status           ReportStatus     @default(OPEN)
+  assignedToId     String?          @db.VarChar(8)
+  assignedTo       User?            @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolutionNote   String?
+  resolvedAt       DateTime?        @db.Timestamptz(3)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+
+  actions ModerationAction[]
+
+  @@index([status, createdAt])
+  @@index([targetUserId])
+  @@map("reports")
+}
+
+model ModerationAction {
+  id           String               @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  targetUserId String               @db.VarChar(8)
+  targetUser   User                 @relation("ModerationTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+  reportId     String?              @db.VarChar(8)
+  report       Report?              @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  action       ModerationActionType
+  reason       String
+  expiresAt    DateTime?            @db.Timestamptz(3)
+  actorId      String               @db.VarChar(8)
+  actor        User                 @relation("ModerationActor", fields: [actorId], references: [id], onDelete: Restrict)
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+
+  @@index([targetUserId, createdAt(sort: Desc)])
+  @@map("moderation_actions")
+}
+
+/// Append-only: tidak ada UPDATE/DELETE dari aplikasi (dijaga trigger di migrasi).
+model AuditLog {
+  id         BigInt         @id @default(autoincrement())
+  occurredAt DateTime       @default(now()) @db.Timestamptz(3)
+  actorType  AuditActorType
+  actorId    String?        @db.VarChar(8)
+  actor      User?          @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  actorRole  String?
+  category   AuditCategory
+  action     String
+  entityType String?
+  entityId   String?
+  summary    String
+  changes    Json?
+  metadata   Json?
+  ip         String?
+  userAgent  String?
+  sessionId  String?        @db.VarChar(8)
+  requestId  String?
+
+  @@index([actorId, occurredAt(sort: Desc)])
+  @@index([entityType, entityId, occurredAt(sort: Desc)])
+  @@index([category, occurredAt(sort: Desc)])
+  @@index([action, occurredAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// ========================================================== NOTIFICATIONS
+model Notification {
+  id        BigInt           @id @default(autoincrement())
+  userId    String           @db.VarChar(8)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id         String   @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  userId     String   @db.VarChar(8)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  lastUsedAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+// ============================================================ MATCHMAKING
+model MatchmakingProfile {
+  userId        String        @id @db.VarChar(8)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gender        Gender
+  birthDate     DateTime      @db.Date
+  city          String
+  education     String
+  occupation    String
+  maritalStatus MaritalStatus
+  intent        MatchIntent
+  religion      String?
+  heightCm      Int?
+  smoking       Boolean?
+  wantsChildren Boolean?
+  languages     String[]      @default([])
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([gender, city])
+  @@map("matchmaking_profiles")
+}
+
+model MatchmakingEngagement {
+  id               String           @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  clientId         String           @db.VarChar(8)
+  client           User             @relation("EngagementClient", fields: [clientId], references: [id], onDelete: Cascade)
+  productId        String           @db.VarChar(8)
+  product          Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderId          String?          @unique @db.VarChar(8)
+  order            Order?           @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  matchmakerId     String?          @db.VarChar(8)
+  matchmaker       User?            @relation("EngagementMatchmaker", fields: [matchmakerId], references: [id], onDelete: SetNull)
+  status           EngagementStatus @default(CONSULTATION)
+  consultationNote String?
+  startsAt         DateTime?        @db.Timestamptz(3)
+  endsAt           DateTime?        @db.Timestamptz(3)
+  introQuota       Int
+  introsUsed       Int              @default(0)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+
+  preferences MatchPreference?
+  proposals   MatchProposal[]
+  notes       MatchmakerNote[]
+
+  @@index([clientId, status])
+  @@index([matchmakerId, status])
+  @@index([status, createdAt])
+  @@map("matchmaking_engagements")
+}
+
+model MatchPreference {
+  engagementId String                @id @db.VarChar(8)
+  engagement   MatchmakingEngagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  ageMin       Int
+  ageMax       Int
+  cities       String[]              @default([])
+  education    String?
+  religion     String?
+  lifestyle    Json                  @default("{}")
+  dealbreakers String                @default("")
+  notes        String                @default("")
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(3)
+
+  @@map("match_preferences")
+}
+
+model MatchProposal {
+  id                 String                @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  engagementId       String                @db.VarChar(8)
+  engagement         MatchmakingEngagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  candidateUserId    String                @db.VarChar(8)
+  candidate          User                  @relation("ProposalCandidate", fields: [candidateUserId], references: [id], onDelete: Cascade)
+  proposedById       String                @db.VarChar(8)
+  proposedBy         User                  @relation("ProposalAuthor", fields: [proposedById], references: [id], onDelete: Restrict)
+  rationale          String
+  status             ProposalStatus        @default(SENT_TO_CLIENT)
+  clientDecision     Boolean?
+  clientDecidedAt    DateTime?             @db.Timestamptz(3)
+  candidateDecision  Boolean?
+  candidateDecidedAt DateTime?             @db.Timestamptz(3)
+  expiresAt          DateTime              @db.Timestamptz(3)
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @db.Timestamptz(3)
+
+  introduction Introduction?
+
+  @@unique([engagementId, candidateUserId])
+  @@index([candidateUserId, status])
+  @@index([status, expiresAt])
+  @@map("match_proposals")
+}
+
+model Introduction {
+  id             String             @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  proposalId     String             @unique @db.VarChar(8)
+  proposal       MatchProposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  status         IntroductionStatus @default(SCHEDULING)
+  scheduledAt    DateTime?          @db.Timestamptz(3)
+  venueName      String?
+  address        String?
+  notes          String?
+  conversationId String?            @db.VarChar(8)
+  conversation   Conversation?      @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  completedAt    DateTime?          @db.Timestamptz(3)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @db.Timestamptz(3)
+
+  feedback IntroductionFeedback[]
+
+  @@map("introductions")
+}
+
+model IntroductionFeedback {
+  id              String       @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  introductionId  String       @db.VarChar(8)
+  introduction    Introduction @relation(fields: [introductionId], references: [id], onDelete: Cascade)
+  fromUserId      String       @db.VarChar(8)
+  fromUser        User         @relation(fields: [fromUserId], references: [id], onDelete: Cascade)
+  rating          Int
+  wantsToContinue Boolean
+  comment         String       @default("")
+  createdAt       DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@unique([introductionId, fromUserId])
+  @@map("introduction_feedback")
+}
+
+model MatchmakerNote {
+  id           String                @id @default(dbgenerated("gen_short_id()")) @db.VarChar(8)
+  engagementId String                @db.VarChar(8)
+  engagement   MatchmakingEngagement @relation(fields: [engagementId], references: [id], onDelete: Cascade)
+  authorId     String                @db.VarChar(8)
+  author       User                  @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  body         String
+  createdAt    DateTime              @default(now()) @db.Timestamptz(3)
+
+  @@index([engagementId, createdAt])
+  @@map("matchmaker_notes")
+}
