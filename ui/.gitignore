@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Test results
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Local environment
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Logs and operating system files
+*.log
+.DS_Store
+Thumbs.db
