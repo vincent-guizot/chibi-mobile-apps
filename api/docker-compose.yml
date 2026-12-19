@@ -1,0 +1,47 @@
+name: app-mobile-chibi
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chibi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chibi
+      POSTGRES_PASSWORD: chibi
+      POSTGRES_DB: chibi
+      TZ: Asia/Jakarta
+    ports:
+      - "1000:5432"
+    volumes:
+      - chibi-pg:/var/lib/postgresql/data
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chibi -d chibi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build: .
+    ports:
+      - "3560:3100"
+    environment:
+      PORT: 3100
+      NODE_ENV: development
+      DATABASE_URL: postgresql://chibi:chibi@postgres:5432/chibi
+      JWT_ACCESS_SECRET: chibi-super-secret-jwt-key-development-2026
+      JWT_ACCESS_TTL: 15m
+      REFRESH_TOKEN_TTL_DAYS: 30
+      COOKIE_SECURE: "false"
+      MEDIA_DRIVER: local
+      MEDIA_LOCAL_DIR: uploads
+      MAIL_DRIVER: log
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  chibi-pg:
+
