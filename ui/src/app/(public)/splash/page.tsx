@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Mascot, Wordmark } from "@/components/brand/Brand";
 
 export default function SplashPage() {
   return (
     <div className="flex-1 flex flex-col bg-[#F4F8FF]">
       <div className="flex flex-col items-center pt-10 text-center">
-        <Mascot size={104} />
-        <Wordmark size="lg" className="mt-3" />
+        <img src="/brand/logo.svg" alt="Chibi — Chindo Bestie" width={142} height={186} className="object-contain" />
         <p className="mt-3 text-[11px] font-bold tracking-[0.28em] text-[#8A93B5]">MEET • CHAT • EXPLORE</p>
       </div>
       <div className="relative mt-5 flex-1 min-h-[220px] overflow-hidden rounded-t-[40px]">

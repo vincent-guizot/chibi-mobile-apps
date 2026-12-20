@@ -27,7 +27,7 @@ export function AuthScreen({
       <div className="flex-1 flex flex-col bg-[#EEF4FF]">
         <div className="relative h-[clamp(200px,38dvh,350px)] shrink-0 overflow-hidden bg-[#F7FAFF]">
           <img src="/art/hero.jpg" alt="" className="absolute inset-x-0 bottom-0 w-full h-[82%] object-cover object-center" />
-          <div className="absolute inset-x-0 top-[17%] bg-linear-to-b from-[#F7FAFF] to-transparent h-[31%]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[clamp(110px,45%,150px)] bg-linear-to-b from-[#F7FAFF] via-[#F7FAFF]/90 via-65% to-transparent" />
           <div className="absolute top-4 inset-x-5 flex justify-center">
             {back && (
               <Link href={back} aria-label="Kembali" className="absolute left-0 w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-[#0B1A7C]">

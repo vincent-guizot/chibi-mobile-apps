@@ -4,12 +4,13 @@ import Link from "next/link";
 import { AlertCircle, CheckCircle2, Info, Loader2, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/http";
+import { Mascot } from "@/components/brand/Brand";
 
 export function FullscreenLoader() {
   return (
     <div className="flex-1 min-h-[60vh] flex flex-col items-center justify-center gap-3 text-[#5B6485]">
-      <div className="w-12 h-12 rounded-full bg-[#0B63F6] flex items-center justify-center text-white shadow-md shadow-blue-500/30">
-        <span className="text-xl font-black font-[family-name:var(--font-brand)]">C</span>
+      <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shadow-md shadow-blue-500/15">
+        <Mascot size={40} />
       </div>
       <Loader2 className="w-4 h-4 animate-spin" />
     </div>
