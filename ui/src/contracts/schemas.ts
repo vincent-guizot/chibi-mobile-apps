@@ -35,7 +35,8 @@ const zPassword = z
   .min(8, 'Password minimal 8 karakter')
   .max(72, 'Password maksimal 72 karakter')
   .regex(/[A-Za-z]/, 'Password harus mengandung huruf')
-  .regex(/[0-9]/, 'Password harus mengandung angka');
+  .regex(/[0-9]/, 'Password harus mengandung angka')
+  .refine((password) => new TextEncoder().encode(password).length <= 72, 'Password maksimal 72 byte');
 const zEmail = z.email('Format email tidak valid').trim().toLowerCase();
 const zDateTime = z.iso.datetime({ offset: true, message: 'Format tanggal tidak valid' });
 const zRupiah = z.coerce.number().int().min(0).max(1_000_000_000);

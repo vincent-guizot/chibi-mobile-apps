@@ -64,6 +64,29 @@ export const EnvSchema = z
     if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE) {
       ctx.addIssue({ code: 'custom', path: ['COOKIE_SECURE'], message: 'COOKIE_SECURE harus true di production' });
     }
+    if (env.NODE_ENV === 'production') {
+      for (const key of ['PUBLIC_API_URL', 'APP_WEB_URL'] as const) {
+        if (!URL.canParse(env[key])) continue;
+        const url = new URL(env[key]);
+        if (url.protocol !== 'https:' || url.username || url.password) {
+          ctx.addIssue({ code: 'custom', path: [key], message: `${key} harus berupa URL HTTPS publik` });
+        }
+      }
+      const origins = env.CORS_ORIGINS.split(',').map((origin) => origin.trim()).filter(Boolean);
+      if (!origins.length || origins.some((origin) => {
+        try {
+          const url = new URL(origin);
+          return url.protocol !== 'https:' || url.origin !== origin;
+        } catch {
+          return true;
+        }
+      })) {
+        ctx.addIssue({ code: 'custom', path: ['CORS_ORIGINS'], message: 'Gunakan origin HTTPS yang tepat untuk frontend production' });
+      }
+      if (env.JWT_ACCESS_SECRET === 'chibi-super-secret-jwt-key-development-2026') {
+        ctx.addIssue({ code: 'custom', path: ['JWT_ACCESS_SECRET'], message: 'Ganti secret development dengan secret production yang unik' });
+      }
+    }
   });
 
 export type Env = z.infer<typeof EnvSchema>;
