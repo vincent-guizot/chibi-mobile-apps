@@ -19,12 +19,12 @@ export function EventCard({ event, compact = false }: { event: EventCardView; co
   const mine = event.myRegistration;
   if (compact) {
     return (
-      <Link href={`/events/${event.id}`} className="flex gap-3 rounded-2xl bg-white p-2.5 shadow-sm hover:shadow-md">
-        <div className="relative w-[38%] shrink-0 rounded-xl overflow-hidden bg-tint-blue">
+      <Link href={`/events/${event.id}`} className="flex items-center gap-3 rounded-2xl bg-white p-2.5 shadow-sm hover:shadow-md">
+        <div className="relative aspect-[8/5] w-[38%] shrink-0 rounded-xl overflow-hidden bg-tint-blue">
           {event.coverUrl && <img src={event.coverUrl} alt="" className="absolute inset-0 size-full object-cover" />}
-          <span className="absolute bottom-2 left-2 right-2 w-fit rounded-full bg-white/95 px-2 py-1 text-[10px] font-bold text-primary">{LABELS.eventCategory[event.category]}</span>
         </div>
         <div className="min-w-0 flex-1 space-y-1.5 py-1">
+          <span className="block text-[10px] font-bold text-primary">{LABELS.eventCategory[event.category]}</span>
           <h4 className="text-[15px] font-extrabold leading-tight text-navy-ink [overflow-wrap:anywhere]">{event.title}</h4>
           <p className="flex gap-1.5 text-[11px] text-muted"><Clock className="size-3.5 mt-0.5 shrink-0" />{dateLabel(event.startsAt)}<br />{timeRange(event.startsAt, event.endsAt)}</p>
           <p className="flex gap-1.5 text-[11px] text-muted"><MapPin className="size-3.5 mt-0.5 shrink-0" /><span className="[overflow-wrap:anywhere]">{event.venueName}, {event.city}</span></p>
@@ -38,7 +38,7 @@ export function EventCard({ event, compact = false }: { event: EventCardView; co
       href={`/events/${event.id}`}
       className="group block rounded-2xl bg-white shadow-[0_2px_10px_rgba(30,70,160,0.08)] overflow-hidden hover:shadow-md transition-all"
     >
-      <div className="relative w-full overflow-hidden bg-slate-100 h-40">
+      <div className="relative aspect-[8/5] w-full overflow-hidden bg-slate-100">
         {event.coverUrl && (
           <img src={event.coverUrl} alt={event.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         )}

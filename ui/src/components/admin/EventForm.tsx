@@ -177,7 +177,7 @@ export function EventForm({ event, onSaved }: { event?: EventDetailView; onSaved
         <div className="space-y-4">
           <div className="bg-white rounded-2xl border border-[#E6ECF8] p-4 space-y-2">
             <p className="text-xs font-bold text-[#2E3A63]">Cover</p>
-            <label className="block aspect-[16/9] rounded-xl bg-slate-50 border-2 border-dashed border-[#C9D6EE] overflow-hidden cursor-pointer relative">
+            <label className="block aspect-[8/5] rounded-xl bg-slate-50 border-2 border-dashed border-[#C9D6EE] overflow-hidden cursor-pointer relative">
               {cover.url ? (
                 <img src={cover.url} alt="Cover" className="w-full h-full object-cover" />
               ) : (

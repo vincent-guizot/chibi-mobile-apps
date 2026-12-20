@@ -100,7 +100,7 @@ export default function EventDetailPage({ params }: { params: Promise<{ id: stri
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
         {e.status === "CANCELLED" && <Notice tone="error">Event dibatalkan: {e.cancelReason}</Notice>}
 
-        <div className="relative h-48 w-full rounded-2xl overflow-hidden shadow-sm bg-slate-100">
+        <div className="relative aspect-[8/5] w-full rounded-2xl overflow-hidden shadow-sm bg-slate-100">
           {e.coverUrl && <img src={e.coverUrl} alt={e.title} className="w-full h-full object-cover" />}
           <div className="absolute top-3 left-3 flex gap-2">
             <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0B63F6] text-white">{LABELS.eventType[e.type]}</span>
