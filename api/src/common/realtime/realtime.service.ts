@@ -30,4 +30,12 @@ export class RealtimeService {
   disconnectUser(userId: string): void {
     this.server?.in(`user:${userId}`).disconnectSockets(true);
   }
+
+  disconnectSession(sessionId: string): void {
+    this.server?.in(`session:${sessionId}`).disconnectSockets(true);
+  }
+
+  disconnectOtherSessions(userId: string, sessionId: string): void {
+    this.server?.in(`user:${userId}`).except(`session:${sessionId}`).disconnectSockets(true);
+  }
 }

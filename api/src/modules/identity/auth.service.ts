@@ -191,6 +191,7 @@ export class AuthService {
       }
       return next;
     });
+    this.realtime.disconnectSession(current.id);
     return this.buildSession(current.userId, session.id, refreshToken, session.expiresAt);
   }
 
@@ -201,6 +202,7 @@ export class AuthService {
       this.realtime.disconnectUser(user.id);
     } else {
       await this.prisma.session.updateMany({ where: { id: user.sessionId, revokedAt: null }, data: { revokedAt: now } });
+      this.realtime.disconnectSession(user.sessionId);
     }
     await this.audit.log({
       category: 'AUTH',
@@ -214,14 +216,17 @@ export class AuthService {
   // ------------------------------------------------------- email & password
   private async createToken(userId: string, type: 'EMAIL_VERIFY' | 'PASSWORD_RESET', hours: number): Promise<string> {
     const raw = randomToken();
-    await this.prisma.verificationToken.updateMany({ where: { userId, type, usedAt: null }, data: { usedAt: new Date() } });
-    await this.prisma.verificationToken.create({ data: { userId, type, tokenHash: sha256(raw), expiresAt: addHours(new Date(), hours) } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'chibi:verification:' + userId + ':' + type}))`;
+      await tx.verificationToken.updateMany({ where: { userId, type, usedAt: null }, data: { usedAt: new Date() } });
+      await tx.verificationToken.create({ data: { userId, type, tokenHash: sha256(raw), expiresAt: addHours(new Date(), hours) } });
+    });
     return raw;
   }
 
-  private async consumeToken(raw: string, type: 'EMAIL_VERIFY' | 'PASSWORD_RESET'): Promise<string> {
+  private async consumeToken(tx: Tx, raw: string, type: 'EMAIL_VERIFY' | 'PASSWORD_RESET'): Promise<string> {
     const now = new Date();
-    const [t] = await this.prisma.verificationToken.updateManyAndReturn({
+    const [t] = await tx.verificationToken.updateManyAndReturn({
       where: { tokenHash: sha256(raw), type, usedAt: null, expiresAt: { gt: now } },
       data: { usedAt: now },
       select: { userId: true },
@@ -250,9 +255,11 @@ export class AuthService {
   }
 
   async verifyEmail(token: string): Promise<void> {
-    const userId = await this.consumeToken(token, 'EMAIL_VERIFY');
-    await this.prisma.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
-    await this.audit.log({ category: 'AUTH', action: 'auth.verify_email', summary: 'Email terverifikasi', entityType: 'user', entityId: userId, actor: { id: userId } });
+    await this.prisma.$transaction(async (tx) => {
+      const userId = await this.consumeToken(tx, token, 'EMAIL_VERIFY');
+      await tx.user.update({ where: { id: userId }, data: { emailVerifiedAt: new Date() } });
+      await this.audit.log({ category: 'AUTH', action: 'auth.verify_email', summary: 'Email terverifikasi', entityType: 'user', entityId: userId, actor: { id: userId } }, tx);
+    });
   }
 
   async forgotPassword(email: string): Promise<void> {
@@ -269,14 +276,15 @@ export class AuthService {
   }
 
   async resetPassword(input: ResetPasswordInput): Promise<void> {
-    const userId = await this.consumeToken(input.token, 'PASSWORD_RESET');
     const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
-      this.prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }),
-    ]);
+    const userId = await this.prisma.$transaction(async (tx) => {
+      const id = await this.consumeToken(tx, input.token, 'PASSWORD_RESET');
+      await tx.user.update({ where: { id }, data: { passwordHash } });
+      await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
+      await this.audit.log({ category: 'AUTH', action: 'auth.password_reset', summary: 'Password direset; semua sesi dicabut', entityType: 'user', entityId: id, actor: { id } }, tx);
+      return id;
+    });
     this.realtime.disconnectUser(userId);
-    await this.audit.log({ category: 'AUTH', action: 'auth.password_reset', summary: 'Password direset; semua sesi dicabut', entityType: 'user', entityId: userId, actor: { id: userId } });
   }
 
   async changePassword(user: AuthUser, input: ChangePasswordInput): Promise<void> {
@@ -285,11 +293,13 @@ export class AuthService {
       throw Errors.badRequest('WRONG_PASSWORD', 'Password saat ini salah');
     }
     const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-      this.prisma.session.updateMany({ where: { userId: user.id, revokedAt: null, NOT: { id: user.sessionId } }, data: { revokedAt: new Date() } }),
-    ]);
-    await this.audit.log({ category: 'AUTH', action: 'auth.password_change', summary: `${user.displayName} mengganti password`, entityType: 'user', entityId: user.id });
+    await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.updateMany({ where: { id: user.id, passwordHash: u.passwordHash }, data: { passwordHash } });
+      if (updated.count !== 1) throw Errors.badRequest('WRONG_PASSWORD', 'Password saat ini salah');
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null, NOT: { id: user.sessionId } }, data: { revokedAt: new Date() } });
+      await this.audit.log({ category: 'AUTH', action: 'auth.password_change', summary: `${user.displayName} mengganti password`, entityType: 'user', entityId: user.id }, tx);
+    });
+    this.realtime.disconnectOtherSessions(user.id, user.sessionId);
   }
 
   /** Dipakai seed & backoffice. */
