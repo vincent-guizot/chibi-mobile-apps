@@ -1,9 +1,9 @@
 /* Chibi service worker: install PWA, halaman offline sederhana, dan Web Push. */
-const CACHE = "chibi-shell-v1";
+const CACHE = "chibi-shell-v2";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE_URL, "/icons/icon-192.png", "/icons/notification-badge.png"])));
   self.skipWaiting();
 });
 
@@ -31,7 +31,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
+      badge: "/icons/notification-badge.png",
       data: payload.data || {},
     }),
   );
