@@ -4,10 +4,10 @@ const button = (page: Page, name: string | RegExp) => page.getByRole("button", {
 
 async function login(page: Page, account: string) {
   await page.goto("/login");
-  await page.getByLabel("Email", { exact: true }).fill(account + "@chibi.id");
-  await page.getByLabel("Password", { exact: true }).fill(account.includes("admin") ? "ChibiAdmin2026" : "Chibi2026");
+  await page.getByLabel("Email", { exact: true }).fill(account === "owner" ? "vincent@owner.com" : account + "@mail.com");
+  await page.getByLabel("Password", { exact: true }).fill("123");
   await button(page, /Log In/).click();
-  await expect(page).toHaveURL(account.includes("admin") ? /\/admin$/ : /\/home$/);
+  await expect(page).toHaveURL(["owner", "admin"].includes(account) ? /\/admin$/ : /\/home$/);
 }
 
 test("tamu, validasi dan sesi member pada layar kecil", async ({ page }) => {
@@ -23,14 +23,14 @@ test("tamu, validasi dan sesi member pada layar kecil", async ({ page }) => {
   await expect(page.getByRole("alert").first()).toBeVisible();
   await button(page, "Tampilkan password").click();
   await expect(page.locator("#password")).toHaveAttribute("type", "text");
-  await login(page, "vincent");
+  await login(page, "tests");
   const title = page.getByRole("heading", { name: "Chibi Premium" });
   await expect(title).toBeVisible();
   const upgrade = page.getByRole("link", { name: "Upgrade", exact: true });
   await expect(upgrade).toBeVisible();
   expect(await title.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.reload();
-  await expect(page.getByText(/Hello, Vincent/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Hello, Tests/ })).toBeVisible();
   await page.goto("/settings");
   await button(page, "Sign out").click();
   await page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
@@ -43,8 +43,25 @@ test("tamu, validasi dan sesi member pada layar kecil", async ({ page }) => {
   expect(failed).toEqual([]);
 });
 
+test("pedoman komunitas dapat dibaca tanpa kehilangan isian pendaftaran", async ({ page }) => {
+  await page.goto("/signup");
+  await page.locator('[name="displayName"]').fill("Penguji Pedoman");
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("link", { name: "pedoman komunitas" }).click();
+  const guidelines = await opened;
+  try {
+    await expect(guidelines.getByRole("main")).toBeVisible();
+    await expect(guidelines.getByRole("heading", { name: /Safe & Friendly Space/ })).toBeVisible();
+    await guidelines.getByRole("link", { name: /Read Full Guidelines/ }).click();
+    await expect(guidelines.getByRole("heading", { name: /Be Respectful/ })).toBeVisible();
+    await expect(page.locator('[name="displayName"]')).toHaveValue("Penguji Pedoman");
+  } finally {
+    await guidelines.close();
+  }
+});
+
 test("lokasi dan filter acara terbaca tanpa geser horizontal", async ({ page }) => {
-  await login(page, "vincent");
+  await login(page, "tests");
   for (const [width, height] of [[320, 640], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/home");
@@ -65,10 +82,49 @@ test("lokasi dan filter acara terbaca tanpa geser horizontal", async ({ page }) 
   }
 });
 
+test("semua cover event seed tampil dengan gambar HD lokal", async ({ page }) => {
+  await login(page, "tests");
+  await page.goto("/events");
+  const covers = page.locator('img[src^="/images/covers/events/"]');
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(covers).toHaveCount(10);
+    for (const image of await covers.all()) {
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => ({ width: img.naturalWidth, height: img.naturalHeight }))).toEqual({ width: 1586, height: 992 });
+      const ratio = await image.evaluate((img: HTMLImageElement) => img.clientWidth / img.clientHeight);
+      expect(ratio).toBeCloseTo(8 / 5, 1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await expect(page.getByText("Dim Sum Brunch Bestie", { exact: true })).toBeVisible();
+  await expect(page.getByText("Coffee & First Date", { exact: true })).toBeVisible();
+  await expect(page.getByText("Karaoke Friends Night", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("12 avatar foto seed tampil sesuai setiap akun", async ({ page }) => {
+  await login(page, "owner");
+  await page.goto("/admin/users");
+  const photos = {
+    "vincent@owner.com": "vincent.jpg", "adrian@mail.com": "adrian-cheung.jpg",
+    "aiko@mail.com": "aiko-tanaka.jpg", "cian@mail.com": "cian-orourke.jpg",
+    "daniel@mail.com": "daniel-pratama.jpg", "emily@mail.com": "emily-wijaya.jpg",
+    "saoirse@mail.com": "saoirse-oconnell.jpg",
+    "admin@mail.com": "admin-operasional.jpg", "matchmaker@mail.com": "grace-lim.jpg",
+    "tests@mail.com": "tests-chibi.jpg", "dino@mail.com": "dino.jpg", "dina@mail.com": "dina.jpg",
+  };
+  for (const [email, filename] of Object.entries(photos)) {
+    const row = page.getByRole("row").filter({ hasText: email });
+    const avatar = row.getByRole("img");
+    await expect(avatar).toHaveAttribute("src", `/images/avatars/${filename}`);
+    await expect.poll(() => avatar.evaluate((img: HTMLImageElement) => ({ width: img.naturalWidth, height: img.naturalHeight }))).toEqual({ width: 512, height: 512 });
+  }
+});
+
 test("tombol Pesan membuka dialog dan Escape menutupnya", async ({ page }) => {
-  await login(page, "michelle");
+  await login(page, "dina");
   await page.getByRole("link", { name: "Discover Members", exact: true }).click();
-  await page.getByPlaceholder(/Search members/).fill("Vincent Tan");
+  await page.getByPlaceholder(/Search members/).fill("Tests Chibi");
   await expect(page.getByRole("link", { name: "Pesan", exact: true })).toHaveCount(1);
   await page.getByRole("link", { name: "Pesan", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeInViewport();
@@ -94,7 +150,7 @@ test("akun baru → RSVP → Premium disetujui admin → grup dan chat", async (
   for (const interest of ["Bisnis", "Board Games", "Traveling"]) await button(page, interest).click();
   await button(page, "Lanjut").click();
   await button(page, "Selesai & masuk").click();
-  await expect(page.getByText(/Hello, Penguji/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Hello, Penguji/ })).toBeVisible();
 
   await page.getByRole("link", { name: /Saturday Cafe Meetup/ }).click();
   await button(page, "Daftar sekarang").click();
@@ -173,8 +229,8 @@ test("PWA menampilkan halaman offline lalu kembali online", async ({ page, conte
 
 test("tabel staf tetap di dalam layar ponsel", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await login(page, "superadmin");
+  await login(page, "owner");
   await page.goto("/admin/staff");
-  await expect(page.getByText("matchmaker@chibi.id")).toBeVisible();
+  await expect(page.getByText("matchmaker@mail.com")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
