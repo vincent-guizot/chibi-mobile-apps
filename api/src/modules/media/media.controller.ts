@@ -51,7 +51,7 @@ export class MediaController {
     @Res() res: Response,
   ): Promise<void> {
     const media = await this.prisma.media.findUnique({ where: { id } });
-    if (!media) throw Errors.notFound('File');
+    if (!media || media.storageKey === 'pending') throw Errors.notFound('File');
 
     if (media.visibility === 'PRIVATE') {
       if (!this.media.verifySignature(id, Number(exp), viewerId, sig)) {
@@ -86,6 +86,7 @@ export class MediaController {
       return;
     }
     // driver "external" (data seed): URL eksternal publik
-    res.redirect(media.url!);
+    if (!media.url) throw Errors.notFound('File');
+    res.redirect(this.media.externalUrl(media.url));
   }
 }
