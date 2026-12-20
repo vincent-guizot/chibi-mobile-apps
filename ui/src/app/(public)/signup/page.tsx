@@ -55,10 +55,14 @@ export default function SignupPage() {
           <input type="checkbox" className="mt-0.5 accent-[#0B63F6]" {...form.register("acceptTerms")} />
           <span>
             Saya menyetujui{" "}
-            <Link href="/guidelines" className="text-[#0B63F6] font-bold">
+            <Link href="/guidelines" target="_blank" rel="noopener noreferrer" className="text-[#0B63F6] font-bold">
               pedoman komunitas
             </Link>{" "}
-            serta kebijakan privasi Chibi, termasuk pemrosesan data pribadi sesuai UU PDP.
+            serta {process.env.NEXT_PUBLIC_TERMS_URL ? (
+              <a href={process.env.NEXT_PUBLIC_TERMS_URL} target="_blank" rel="noopener noreferrer" className="text-[#0B63F6] font-bold">syarat layanan</a>
+            ) : "syarat layanan"} dan {process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL ? (
+              <a href={process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer" className="text-[#0B63F6] font-bold">kebijakan privasi Chibi</a>
+            ) : "kebijakan privasi Chibi"}.
           </span>
         </label>
         {e.acceptTerms && <p className="text-[11px] text-red-500 font-medium -mt-2">{e.acceptTerms.message}</p>}

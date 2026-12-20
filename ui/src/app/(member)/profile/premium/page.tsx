@@ -95,6 +95,12 @@ export default function PremiumPage() {
               {text as string}
             </label>
           ))}
+          {(process.env.NEXT_PUBLIC_TERMS_URL || process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL) && (
+            <div className="flex flex-wrap gap-3 text-xs font-bold text-primary">
+              {process.env.NEXT_PUBLIC_TERMS_URL && <a href={process.env.NEXT_PUBLIC_TERMS_URL} target="_blank" rel="noopener noreferrer">Terms of Service</a>}
+              {process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL && <a href={process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL} target="_blank" rel="noopener noreferrer">Privacy Policy</a>}
+            </div>
+          )}
           <button onClick={() => setStep("info")} className="block mx-auto text-sm font-bold text-[#0B63F6]">
             Change plan or payment method
           </button>

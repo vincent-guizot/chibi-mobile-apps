@@ -99,7 +99,7 @@ function Sidebar({ me, onNavigate }: { me: MeView; onNavigate?: () => void }) {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-2.5 px-5 h-16 border-b border-white/10">
-        <div className="w-9 h-9 rounded-xl bg-white text-[#0B63F6] flex items-center justify-center font-black text-lg font-[family-name:var(--font-brand)]">C</div>
+        <img src="/icons/icon-192.png" alt="" width={36} height={36} className="w-9 h-9 rounded-xl shrink-0" />
         <div>
           <p className="text-sm font-extrabold text-white leading-tight">Chibi</p>
           <p className="text-[10px] text-blue-200 leading-tight">Back-office</p>

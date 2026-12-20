@@ -52,7 +52,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection {
   async handleConnection(socket: Socket): Promise<void> {
     const user = socket.data.user as AuthUser | undefined;
     if (!user) return void socket.disconnect(true);
-    await socket.join(`user:${user.id}`);
+    await socket.join([`user:${user.id}`, `session:${user.sessionId}`]);
   }
 
   @SubscribeMessage('typing')

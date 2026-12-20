@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { v2 as cloudinary } from 'cloudinary';
 import { BUSINESS_RULES, type MediaPurpose } from '../../contracts';
@@ -18,6 +18,16 @@ const ALLOWED_MIME: Record<string, string> = {
 };
 const PDF_ALLOWED: MediaPurpose[] = ['PAYMENT_PROOF', 'REFUND_PROOF'];
 const SIGNED_URL_TTL_SEC = 10 * 60;
+
+function matchesFileSignature(buffer: Buffer, mimeType: string): boolean {
+  switch (mimeType) {
+    case 'image/jpeg': return buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+    case 'image/png': return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    case 'image/webp': return buffer.subarray(0, 4).equals(Buffer.from('RIFF')) && buffer.subarray(8, 12).equals(Buffer.from('WEBP'));
+    case 'application/pdf': return buffer.subarray(0, 5).equals(Buffer.from('%PDF-'));
+    default: return false;
+  }
+}
 
 export interface UploadedFile {
   buffer: Buffer;
@@ -58,55 +68,71 @@ export class MediaService {
   async upload(file: UploadedFile | undefined, purpose: MediaPurpose, ownerId: string): Promise<Media> {
     if (!file?.buffer?.length) throw Errors.badRequest('FILE_REQUIRED', 'File wajib diunggah');
     const ext = ALLOWED_MIME[file.mimetype];
-    if (!ext || (ext === 'pdf' && !PDF_ALLOWED.includes(purpose))) {
+    if (!ext || (ext === 'pdf' && !PDF_ALLOWED.includes(purpose)) || !matchesFileSignature(file.buffer, file.mimetype)) {
       throw Errors.badRequest('FILE_TYPE', 'Format file harus JPG, PNG, atau WEBP');
     }
-    if (file.size > BUSINESS_RULES.MAX_UPLOAD_BYTES) {
+    if (file.buffer.length > BUSINESS_RULES.MAX_UPLOAD_BYTES) {
       throw Errors.badRequest('FILE_TOO_LARGE', 'Ukuran file maksimal 5 MB');
     }
     const visibility = PRIVATE_PURPOSES.includes(purpose) ? 'PRIVATE' : 'PUBLIC';
     const driver = this.config.get('MEDIA_DRIVER');
 
     const media = await this.prisma.media.create({
-      data: { ownerId, purpose, driver, storageKey: 'pending', mimeType: file.mimetype, sizeBytes: file.size, visibility },
+      data: { ownerId, purpose, driver, storageKey: 'pending', mimeType: file.mimetype, sizeBytes: file.buffer.length, visibility },
     });
 
-    let storageKey: string;
+    let storageKey: string | undefined;
     let url: string | null = null;
-    if (driver === 'local') {
-      const folder = new Date().toISOString().slice(0, 7);
-      storageKey = `${folder}/${media.id}.${ext}`;
-      await mkdir(join(this.localDir, folder), { recursive: true });
-      await writeFile(join(this.localDir, storageKey), file.buffer);
-      if (visibility === 'PUBLIC') url = `${this.config.get('PUBLIC_API_URL')}/media/${media.id}`;
-    } else {
-      const result = await new Promise<{ public_id: string; secure_url: string }>((ok, fail) => {
-        cloudinary.uploader
-          .upload_stream(
-            {
-              folder: `${this.config.get('CLOUDINARY_FOLDER')}/${purpose.toLowerCase()}`,
-              public_id: media.id,
-              type: visibility === 'PRIVATE' ? 'private' : 'upload',
-              resource_type: ext === 'pdf' ? 'raw' : 'image',
-            },
-            (err, res) => (err || !res ? fail(err ?? new Error('Upload gagal')) : ok(res)),
-          )
-          .end(file.buffer);
-      });
-      storageKey = result.public_id;
-      if (visibility === 'PUBLIC') url = result.secure_url;
+    try {
+      if (driver === 'local') {
+        const folder = new Date().toISOString().slice(0, 7);
+        storageKey = `${folder}/${media.id}.${ext}`;
+        await mkdir(join(this.localDir, folder), { recursive: true });
+        await writeFile(join(this.localDir, storageKey), file.buffer);
+        if (visibility === 'PUBLIC') url = `${this.config.get('PUBLIC_API_URL')}/media/${media.id}`;
+      } else {
+        const result = await new Promise<{ public_id: string; secure_url: string }>((ok, fail) => {
+          cloudinary.uploader
+            .upload_stream(
+              {
+                folder: `${this.config.get('CLOUDINARY_FOLDER')}/${purpose.toLowerCase()}`,
+                public_id: media.id,
+                type: visibility === 'PRIVATE' ? 'private' : 'upload',
+                resource_type: ext === 'pdf' ? 'raw' : 'image',
+              },
+              (err, res) => (err || !res ? fail(err ?? new Error('Upload gagal')) : ok(res)),
+            )
+            .end(file.buffer);
+        });
+        storageKey = result.public_id;
+        if (visibility === 'PUBLIC') url = result.secure_url;
+      }
+      return await this.prisma.media.update({ where: { id: media.id }, data: { storageKey, url } });
+    } catch (error) {
+      if (driver === 'local' && storageKey) {
+        await rm(join(this.localDir, storageKey), { force: true }).catch(() => this.logger.warn(`Gagal membersihkan file ${media.id}`));
+      } else if (driver === 'cloudinary' && storageKey) {
+        await cloudinary.uploader.destroy(storageKey, {
+          type: visibility === 'PRIVATE' ? 'private' : 'upload',
+          resource_type: ext === 'pdf' ? 'raw' : 'image',
+        }).catch(() => this.logger.warn(`Gagal membersihkan media ${media.id}`));
+      }
+      await this.prisma.media.delete({ where: { id: media.id } }).catch(() => this.logger.warn(`Gagal membersihkan record media ${media.id}`));
+      throw error;
     }
-
-    return this.prisma.media.update({ where: { id: media.id }, data: { storageKey, url } });
   }
 
   /** Pastikan media milik user dan tujuan penggunaannya sesuai. */
   async assertOwned(mediaId: string, ownerId: string, purposes: MediaPurpose[]): Promise<Media> {
     const media = await this.prisma.media.findUnique({ where: { id: mediaId } });
-    if (!media || media.ownerId !== ownerId || !purposes.includes(media.purpose as MediaPurpose)) {
+    if (!media || media.storageKey === 'pending' || media.ownerId !== ownerId || !purposes.includes(media.purpose as MediaPurpose)) {
       throw Errors.badRequest('MEDIA_INVALID', 'File tidak valid atau bukan milik Anda');
     }
     return media;
+  }
+
+  externalUrl(url: string): string {
+    return new URL(url, this.config.get('APP_WEB_URL')).href;
   }
 
   /** URL publik, atau URL bertanda tangan untuk file privat. */

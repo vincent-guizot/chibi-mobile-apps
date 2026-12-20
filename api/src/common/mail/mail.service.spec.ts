@@ -22,6 +22,14 @@ describe('Email Chibi', () => {
     expect(() => validateEnv({ ...smtp, MAIL_DRIVER: 'log', NODE_ENV: 'production', COOKIE_SECURE: 'true' })).toThrow(/MAIL_DRIVER/);
   });
 
+  it('production memerlukan URL publik HTTPS dan origin yang tepat', () => {
+    const production = { ...smtp, NODE_ENV: 'production', COOKIE_SECURE: 'true', PUBLIC_API_URL: 'https://api.example.org', APP_WEB_URL: 'https://app.example.org', CORS_ORIGINS: 'https://app.example.org' };
+    expect(() => validateEnv(production)).not.toThrow();
+    expect(() => validateEnv({ ...production, PUBLIC_API_URL: 'http://localhost:3100' })).toThrow(/PUBLIC_API_URL/);
+    expect(() => validateEnv({ ...production, APP_WEB_URL: 'http://localhost:3105' })).toThrow(/APP_WEB_URL/);
+    expect(() => validateEnv({ ...production, CORS_ORIGINS: '*' })).toThrow(/CORS_ORIGINS/);
+  });
+
   it.each([[465, true], [587, false]] as const)('mengirim via TLS pada port %i tanpa menyimpan isi email', async (port, secure) => {
     const sendMail = jest.fn().mockResolvedValue({});
     (createTransport as jest.Mock).mockReturnValue({ sendMail });

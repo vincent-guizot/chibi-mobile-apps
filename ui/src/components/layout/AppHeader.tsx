@@ -5,6 +5,7 @@ import { Bell, Crown, ShieldCheck } from "lucide-react";
 import { useAccess } from "@/stores/session";
 import { useUnreadCount } from "@/hooks/use-notifications";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { Wordmark } from "@/components/brand/Brand";
 
 export function AppHeader() {
   const { me, isPremium, isStaff, can } = useAccess();
@@ -13,16 +14,8 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between px-3.5 py-2.5 bg-[#F4F8FF]/95 backdrop-blur border-b border-[#E6ECF8]">
       <Link href="/home" className="flex items-center space-x-2">
-        <div className="w-8 h-8 rounded-full bg-[#0B63F6] flex items-center justify-center text-white shadow-sm shadow-[#0B63F6]/30">
-          <span className="text-base font-black tracking-tight font-[family-name:var(--font-brand)]">C</span>
-        </div>
-        <div className="flex flex-col -space-y-1">
-          <div className="flex items-center space-x-1">
-            <span className="text-xl font-extrabold tracking-tight text-[#0B1A7C] font-[family-name:var(--font-brand)]">Chibi</span>
-            <span className="w-2 h-2 rounded-full bg-[#0B63F6]" />
-          </div>
-          <span className="text-[10px] text-[#0B63F6] font-medium tracking-wide">Chindo Bestie ♡</span>
-        </div>
+        <img src="/brand/mascot.svg" alt="" width={32} height={32} className="shrink-0 object-contain" />
+        <Wordmark className="max-h-10 w-auto" />
       </Link>
 
       <div className="flex items-center space-x-1.5">

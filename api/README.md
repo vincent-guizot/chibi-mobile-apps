@@ -23,6 +23,7 @@ npm run dev               # http://localhost:3100  (dokumentasi endpoint: /docs)
 | `npm test` | Unit test tampilan data event dan konfigurasi email |
 | `npm run test:e2e` | Test alur bisnis dan Socket.io ke PostgreSQL terpisah |
 | `npm run db:migrate` | Buat migrasi baru setelah mengubah `prisma/schema.prisma` |
+| `npm run db:bootstrap` | Inisialisasi owner pertama, minat, dan katalog tanpa data demo (setelah build & migrate) |
 | `npm run db:reset` | Kosongkan database, migrasi ulang, seed ulang |
 | `npm run db:studio` | Lihat isi database lewat browser |
 
@@ -33,6 +34,12 @@ Untuk menjalankan API di container lokal, jalankan `docker compose up -d --build
 `npm run test:e2e` **menghapus dan membuat ulang schema public** pada `TEST_DATABASE_URL`. Gunakan database khusus pengujian, misalnya `chibi_test`. Tanpa konfigurasi lain, perintah memakai database itu pada PostgreSQL Docker port 5432. Pengujian memakai penyimpanan lokal dan tidak mengirim email atau push eksternal.
 
 Untuk pengembangan, `MAIL_DRIVER=log` mencetak tautan verifikasi dan reset password ke konsol API. Jangan bagikan log ini. Produksi memakai `MAIL_DRIVER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, dan alamat pengirim `MAIL_FROM`. Port 465 memakai TLS langsung, sedangkan port 587 memakai STARTTLS. Atur `APP_WEB_URL` ke alamat web publik, `COOKIE_SECURE=true`, lalu uji pengiriman ke kotak masuk yang Anda kelola.
+
+## Inisialisasi production
+
+Gunakan database khusus production. Setelah `npm run db:deploy` dan `npm run build`, set `CHIBI_OWNER_NAME`, `CHIBI_OWNER_EMAIL`, serta `CHIBI_OWNER_PASSWORD` melalui environment/secret manager dan jalankan `npm run db:bootstrap`. Password owner minimal 12 karakter dengan huruf dan angka. Perintah hanya membuat owner jika belum ada Super Admin dan tidak mengubah akun/produk yang sudah ada. Jalankan sekali melalui terminal operator dan hapus variabel password setelah selesai. Seed demo tidak digunakan untuk production.
+
+Tiga produk awal dibuat nonaktif. Owner masuk ke halaman admin, memverifikasi harga, mengisi rekening bank resmi, dan mengaktifkan produk yang akan dijual. Gunakan `NODE_ENV=production`, `COOKIE_SECURE=true`, HTTPS untuk `PUBLIC_API_URL` dan `APP_WEB_URL`, serta origin HTTPS frontend pada `CORS_ORIGINS`. Jika memakai media lokal, sediakan volume persisten dengan cadangan. Uji email SMTP dan transaksi di lingkungan staging sebelum publikasi.
 
 ## Struktur folder
 

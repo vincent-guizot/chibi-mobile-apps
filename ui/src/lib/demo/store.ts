@@ -1,6 +1,7 @@
 import { DEMO_DB_KEY } from "./config";
 import type { DB } from "./types";
-import { buildSeed, DB_VERSION } from "./seed";
+import { avatarArt } from "./art";
+import { buildSeed, DB_VERSION, SEED_AVATAR_UPDATES } from "./seed";
 
 let cache: DB | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -13,6 +14,15 @@ function read(): DB | null {
     const raw = window.localStorage.getItem(DEMO_DB_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as DB;
+    if (parsed.version === 2) {
+      for (const user of parsed.users) {
+        const photo = SEED_AVATAR_UPDATES[user.email];
+        if (photo && (!user.avatarUrl || user.avatarUrl === avatarArt(user.displayName))) {
+          user.avatarUrl = photo;
+        }
+      }
+      parsed.version = 3;
+    }
     return parsed.version === DB_VERSION ? parsed : null;
   } catch {
     return null;

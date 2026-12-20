@@ -14,6 +14,7 @@ import {
   type RoleCode,
 } from '../../src/contracts';
 import { PrismaClient, type Prisma } from '../../src/generated/prisma/client';
+import { INITIAL_INTERESTS, INITIAL_PRODUCTS } from '../../src/prisma/initial-data';
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
@@ -24,11 +25,12 @@ const days = (n: number, hour = 10) => {
   d.setUTCHours(hour - 7, 0, 0, 0); // jam WIB
   return d;
 };
-const img = (id: string, w = 800) => `https://images.unsplash.com/${id}?w=${w}&auto=format&fit=crop&q=80`;
+const avatar = (filename: string) => `/images/avatars/${filename}.jpg`;
+const cover = (filename: string) => `/images/covers/events/${filename}.jpg`;
 
 export const SEED_PASSWORDS = {
-  staff: 'ChibiAdmin2026',
-  member: 'Chibi2026',
+  staff: '123',
+  member: '123',
 };
 
 async function externalMedia(url: string, purpose: Prisma.MediaCreateInput['purpose'], ownerId?: string) {
@@ -68,8 +70,11 @@ async function syncRbac() {
 }
 
 async function main() {
-  if (await prisma.user.findUnique({ where: { email: 'superadmin@chibi.id' } })) {
-    console.log('Seed dilewati: data sudah ada. Gunakan `npm run db:reset` untuk mengulang dari awal.');
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Seed akun demo hanya diizinkan pada development atau test.');
+  }
+  if (await prisma.user.count()) {
+    console.log('Seed dilewati: database sudah berisi pengguna.');
     return;
   }
   const roles = await syncRbac();
@@ -77,63 +82,15 @@ async function main() {
   const memberHash = await bcrypt.hash(SEED_PASSWORDS.member, 10);
 
   // ------------------------------------------------------------ interests
-  const interestNames: [string, string][] = [
-    ['Cafe Hopping', 'Food'], ['Kuliner', 'Food'], ['Dim Sum', 'Food'], ['Specialty Coffee', 'Food'],
-    ['Board Games', 'Hobby'], ['Anime & Manga', 'Hobby'], ['Fotografi', 'Hobby'], ['Musik', 'Hobby'],
-    ['Badminton', 'Sport'], ['Lari', 'Sport'], ['Pilates', 'Sport'], ['Hiking', 'Sport'],
-    ['Traveling', 'Lifestyle'], ['Seni & Museum', 'Lifestyle'], ['Startup & Tech', 'Career'], ['Bisnis', 'Career'],
-  ];
   const interests = await Promise.all(
-    interestNames.map(([name, category]) =>
-      prisma.interest.create({ data: { name, category, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') } }),
-    ),
+    INITIAL_INTERESTS.map((data) => prisma.interest.create({ data })),
   );
   const interestId = (name: string) => interests.find((i) => i.name === name)!.id;
 
   // ------------------------------------------------------------- products
-  const premium = await prisma.product.create({
-    data: {
-      type: 'PREMIUM',
-      code: 'PREMIUM_MONTHLY',
-      name: 'Chibi Premium Bulanan',
-      description: 'Buka semua fitur komunitas Chibi selama 30 hari.',
-      price: 99_000,
-      durationDays: BUSINESS_RULES.PREMIUM_PERIOD_DAYS,
-      features: [
-        'Discover & lihat profil member',
-        'Kirim pesan langsung tanpa menunggu persetujuan',
-        'Gabung semua grup komunitas + chat grup',
-        'Akses lebih awal ke event populer',
-        'Badge Premium di profil',
-      ],
-    },
-  });
-  const mmBasic = await prisma.product.create({
-    data: {
-      type: 'MATCHMAKING',
-      code: 'MM_BASIC',
-      name: 'Basic Assisted',
-      description: 'Awal yang baik untuk menemukan koneksi bermakna.',
-      price: 499_000,
-      durationDays: 30,
-      introQuota: 3,
-      sortOrder: 1,
-      features: ['Konsultasi awal dengan matchmaker', 'Review profil oleh tim kami', 'Hingga 3 rekomendasi perkenalan', 'Pengaturan pertemuan pertama'],
-    },
-  });
-  await prisma.product.create({
-    data: {
-      type: 'MATCHMAKING',
-      code: 'MM_FULL',
-      name: 'Premium Full-Service',
-      description: 'Pendampingan matchmaker personal selama 3 bulan.',
-      price: 1_299_000,
-      durationDays: 90,
-      introQuota: 9,
-      sortOrder: 2,
-      features: ['Semua di Basic', 'Matchmaker personal', 'Hingga 9 rekomendasi perkenalan', 'Prioritas penjadwalan', 'Panduan optimasi profil'],
-    },
-  });
+  const premium = await prisma.product.create({ data: INITIAL_PRODUCTS.premium });
+  const mmBasic = await prisma.product.create({ data: INITIAL_PRODUCTS.matchmakingBasic });
+  await prisma.product.create({ data: INITIAL_PRODUCTS.matchmakingFull });
 
   await prisma.bankAccount.createMany({
     data: [
@@ -159,23 +116,23 @@ async function main() {
     openToMatchmaking?: boolean;
   };
   const people: SeedUser[] = [
-    { email: 'superadmin@chibi.id', name: 'Super Admin Chibi', roles: ['USER', 'SUPER_ADMIN'], hash: staffHash, verified: true, whoCanMessage: 'NOBODY' },
-    { email: 'admin@chibi.id', name: 'Admin Operasional', roles: ['USER', 'ADMIN'], hash: staffHash, verified: true, whoCanMessage: 'NOBODY' },
+    { email: 'vincent@owner.com', name: 'Vincent Tan', roles: ['USER', 'SUPER_ADMIN'], hash: staffHash, avatar: avatar('vincent'), verified: true, whoCanMessage: 'NOBODY' },
+    { email: 'admin@mail.com', name: 'Admin Operasional', roles: ['USER', 'ADMIN'], hash: staffHash, avatar: avatar('admin-operasional'), verified: true, whoCanMessage: 'NOBODY' },
     {
-      email: 'matchmaker@chibi.id',
+      email: 'matchmaker@mail.com',
       name: 'Grace Lim',
       roles: ['USER', 'MATCHMAKER'],
       hash: staffHash,
-      avatar: img('photo-1438761681033-6461ffad8d80', 400),
+      avatar: avatar('grace-lim'),
       verified: true,
       whoCanMessage: 'NOBODY',
     },
     {
-      email: 'michelle@chibi.id',
-      name: 'Michelle Tan',
+      email: 'dina@mail.com',
+      name: 'Dina',
       roles: ['USER'],
       hash: memberHash,
-      avatar: img('photo-1517841905240-472988babdf9', 400),
+      avatar: avatar('dina'),
       city: 'Jakarta Selatan',
       occupation: 'Product Designer',
       bio: 'Suka cafe-hopping, board games, dan seni kontemporer. Yuk jelajahi hidden gems Jakarta bareng!',
@@ -184,11 +141,11 @@ async function main() {
       verified: true,
     },
     {
-      email: 'kevin@chibi.id',
-      name: 'Kevin Wijaya',
+      email: 'dino@mail.com',
+      name: 'Dino',
       roles: ['USER'],
       hash: memberHash,
-      avatar: img('photo-1500648767791-00dcc994a43e', 400),
+      avatar: avatar('dino'),
       city: 'Jakarta Barat',
       occupation: 'Software Engineer',
       bio: 'Main badminton tiap weekend. Selalu penasaran dengan startup dan tempat makan baru.',
@@ -197,11 +154,11 @@ async function main() {
       openToMatchmaking: true,
     },
     {
-      email: 'clarissa@chibi.id',
-      name: 'Clarissa Salim',
+      email: 'emily@mail.com',
+      name: 'Emily Wijaya',
       roles: ['USER'],
       hash: memberHash,
-      avatar: img('photo-1544005313-94ddf0286df2', 400),
+      avatar: avatar('emily-wijaya'),
       city: 'Jakarta Utara',
       occupation: 'Marketing Manager',
       bio: 'Pecinta teh, kutu buku, dan suka traveling. Lagi rencana trip ke Hokkaido!',
@@ -209,11 +166,11 @@ async function main() {
       openToMatchmaking: true,
     },
     {
-      email: 'jonathan@chibi.id',
-      name: 'Jonathan Halim',
+      email: 'adrian@mail.com',
+      name: 'Adrian Cheung',
       roles: ['USER'],
       hash: memberHash,
-      avatar: img('photo-1492562080023-ab3db95bfbce', 400),
+      avatar: avatar('adrian-cheung'),
       city: 'Jakarta Pusat',
       occupation: 'Fintech Analyst',
       bio: 'Fintech enthusiast dan pelari. Yuk lari pagi hari Minggu di GBK!',
@@ -221,16 +178,20 @@ async function main() {
       whoCanMessage: 'EVERYONE',
     },
     {
-      email: 'vincent@chibi.id',
-      name: 'Vincent Tan',
+      email: 'tests@mail.com',
+      name: 'Tests Chibi',
       roles: ['USER'],
       hash: memberHash,
-      avatar: img('photo-1534528741775-53994a69daeb', 400),
+      avatar: avatar('tests-chibi'),
       city: 'Tangerang',
       occupation: 'Entrepreneur',
       bio: 'Coffee enthusiast dan tech lover. Senang kenalan dan ikut event seru!',
       interests: ['Specialty Coffee', 'Startup & Tech'],
     },
+    { email: 'aiko@mail.com', name: 'Aiko Tanaka', roles: ['USER'], hash: memberHash, avatar: avatar('aiko-tanaka'), city: 'Jakarta', occupation: 'Marketing Manager', interests: ['Musik', 'Traveling', 'Fotografi'] },
+    { email: 'cian@mail.com', name: "Cian O'Rourke", roles: ['USER'], hash: memberHash, avatar: avatar('cian-orourke'), city: 'Surabaya', occupation: 'Arsitek', interests: ['Fotografi', 'Hiking'] },
+    { email: 'saoirse@mail.com', name: "Saoirse O'Connell", roles: ['USER'], hash: memberHash, avatar: avatar('saoirse-oconnell'), city: 'Jakarta', occupation: 'Akuntan', interests: ['Pilates', 'Specialty Coffee'] },
+    { email: 'daniel@mail.com', name: 'Daniel Pratama', roles: ['USER'], hash: memberHash, avatar: avatar('daniel-pratama'), city: 'Jakarta', occupation: 'Dokter', interests: ['Badminton', 'Musik'] },
   ];
 
   const users: Record<string, string> = {};
@@ -279,13 +240,13 @@ async function main() {
   // Profil matchmaking kandidat (consent sudah diberikan di atas)
   await prisma.matchmakingProfile.createMany({
     data: [
-      { userId: users.kevin, gender: 'MALE', birthDate: new Date('1995-04-12'), city: 'Jakarta Barat', education: 'S1 Teknik Informatika', occupation: 'Software Engineer', maritalStatus: 'SINGLE', intent: 'MARRIAGE', languages: ['Indonesia', 'Mandarin'] },
-      { userId: users.clarissa, gender: 'FEMALE', birthDate: new Date('1997-09-03'), city: 'Jakarta Utara', education: 'S1 Komunikasi', occupation: 'Marketing Manager', maritalStatus: 'SINGLE', intent: 'GET_TO_KNOW', languages: ['Indonesia', 'Hokkien', 'Inggris'] },
+      { userId: users.dino, gender: 'MALE', birthDate: new Date('1995-04-12'), city: 'Jakarta Barat', education: 'S1 Teknik Informatika', occupation: 'Software Engineer', maritalStatus: 'SINGLE', intent: 'MARRIAGE', languages: ['Indonesia', 'Mandarin'] },
+      { userId: users.emily, gender: 'FEMALE', birthDate: new Date('1997-09-03'), city: 'Jakarta Utara', education: 'S1 Komunikasi', occupation: 'Marketing Manager', maritalStatus: 'SINGLE', intent: 'GET_TO_KNOW', languages: ['Indonesia', 'Hokkien', 'Inggris'] },
     ],
   });
 
   // ---------------------------------------- Premium (dengan order lunas asli)
-  for (const [key, startOffset] of [['michelle', -10], ['kevin', -27]] as const) {
+  for (const [key, startOffset] of [['dina', -10], ['dino', -27]] as const) {
     const start = days(startOffset, 9);
     const end = new Date(start.getTime() + 30 * DAY);
     const order = await prisma.order.create({
@@ -296,8 +257,8 @@ async function main() {
         productId: premium.id,
         itemName: `${premium.name} (30 hari)`,
         baseAmount: premium.price,
-        uniqueCode: key === 'michelle' ? 137 : 482,
-        totalAmount: premium.price + (key === 'michelle' ? 137 : 482),
+        uniqueCode: key === 'dina' ? 137 : 482,
+        totalAmount: premium.price + (key === 'dina' ? 137 : 482),
         status: 'PAID',
         bankSnapshot: [{ bankName: 'BCA', accountNumber: '8720123456', accountHolder: 'PT Chibi Komunitas Indonesia' }],
         expiresAt: new Date(start.getTime() + DAY),
@@ -328,7 +289,7 @@ async function main() {
       description: 'Sore santai sambil ngopi dan ngobrol hangat di Luma Coffee & Space. Kenalan dengan teman baru, berbagi cerita, dan bangun koneksi yang tulus.',
       category: 'FOOD_DRINK' as const,
       type: 'HANGOUT' as const,
-      coverUrl: img('photo-1554118811-1e0d58224f24'),
+      coverUrl: cover('coffee'),
       startsAt: days(6, 15),
       endsAt: days(6, 18),
       venueName: 'Luma Coffee & Space',
@@ -344,7 +305,7 @@ async function main() {
       description: 'Workshop intim tentang pindah karier, bertumbuh di dunia tech, dan membangun kebiasaan yang tangguh bersama para pemimpin komunitas.',
       category: 'LEARNING' as const,
       type: 'WORKSHOP' as const,
-      coverUrl: img('photo-1522071820081-009f0129c71c'),
+      coverUrl: cover('career-workshop'),
       startsAt: days(13, 13),
       endsAt: days(13, 16),
       venueName: 'SCBD Coworking Space',
@@ -361,7 +322,7 @@ async function main() {
       description: 'Nikmati sunset drinks dan makan malam dengan pemandangan skyline Jakarta. Cocok untuk kenalan dengan suasana yang classy dan santai.',
       category: 'FOOD_DRINK' as const,
       type: 'COMMUNITY' as const,
-      coverUrl: img('photo-1517248135467-4c7edcad34c4'),
+      coverUrl: cover('rooftop-dinner'),
       startsAt: days(18, 18),
       endsAt: days(18, 21),
       venueName: 'SKY Garden Lounge',
@@ -377,7 +338,7 @@ async function main() {
       description: 'Menyusuri gang bersejarah, mengunjungi klenteng berusia ratusan tahun, dan mencicipi kuliner legendaris di jantung Pancoran Glodok.',
       category: 'OUTDOOR' as const,
       type: 'TRIP' as const,
-      coverUrl: img('photo-1534447677768-be436bb09401'),
+      coverUrl: cover('social-walk'),
       startsAt: days(25, 8),
       endsAt: days(25, 13),
       venueName: 'Petak Sembilan',
@@ -388,6 +349,42 @@ async function main() {
       premiumEarlyAccessAt: days(-1, 9),
       publicRegistrationAt: days(3, 9),
     },
+    {
+      slug: 'dim-sum-brunch', title: 'Dim Sum Brunch Bestie', subtitle: 'Chinese food dan teman baru',
+      description: 'Brunch santai dengan aneka dim sum, bakpao, dan teh hangat bersama komunitas.',
+      category: 'FOOD_DRINK' as const, type: 'HANGOUT' as const, coverUrl: cover('chinese-food'),
+      startsAt: days(8, 11), endsAt: days(8, 13), venueName: 'Dim Sum House', address: 'Kawasan Glodok', city: 'Jakarta Barat', capacity: 24, price: 95_000,
+    },
+    {
+      slug: 'coffee-first-date', title: 'Coffee & First Date', subtitle: 'Kenalan santai dengan teman baru',
+      description: 'Sesi perkenalan untuk member dewasa yang ingin menjalin koneksi, ditemani obrolan dan kopi.',
+      category: 'SOCIAL' as const, type: 'COMMUNITY' as const, coverUrl: cover('dating'),
+      startsAt: days(11, 16), endsAt: days(11, 19), venueName: 'Coffee Lounge', address: 'Kawasan Kemang', city: 'Jakarta Selatan', capacity: 20, price: 75_000,
+    },
+    {
+      slug: 'karaoke-friends-night', title: 'Karaoke Friends Night', subtitle: 'Nyanyi bareng, seru bareng',
+      description: 'Pilih lagu favoritmu, nyanyi bersama teman baru, dan nikmati malam menyenangkan.',
+      category: 'HOBBY' as const, type: 'HANGOUT' as const, coverUrl: cover('karaoke'),
+      startsAt: days(16, 19), endsAt: days(16, 22), venueName: 'Karaoke Lounge', address: 'Kawasan Kelapa Gading', city: 'Jakarta Utara', capacity: 16, price: 100_000,
+    },
+    {
+      slug: 'alpine-valley-exploration', title: 'Alpine Valley Exploration', subtitle: 'Jelajahi lembah pegunungan',
+      description: 'Perjalanan kelompok untuk menikmati suasana lembah Alpen dan panorama pegunungan.',
+      category: 'OUTDOOR' as const, type: 'TRIP' as const, coverUrl: cover('alps-valley'),
+      startsAt: days(35, 8), endsAt: days(37, 17), venueName: 'Alpine Valley', address: 'Swiss Alps', city: 'Swiss Alps', capacity: 12, price: 2_500_000,
+    },
+    {
+      slug: 'banff-camping-adventure', title: 'Banff Camping Adventure', subtitle: 'Camping dan kuliner alam',
+      description: 'Camping bersama komunitas di kawasan Banff dengan kegiatan api unggun, jalan santai, dan fotografi.',
+      category: 'OUTDOOR' as const, type: 'TRIP' as const, coverUrl: cover('best-campsites-in-banff-national-park'),
+      startsAt: days(45, 9), endsAt: days(47, 16), venueName: 'Banff National Park', address: 'Alberta, Canada', city: 'Banff', capacity: 14, price: 3_200_000,
+    },
+    {
+      slug: 'alps-trekking-weekend', title: 'Alps Trekking Weekend', subtitle: 'Teman hiking dan panorama indah',
+      description: 'Trekking bersama kelompok kecil di jalur pegunungan dengan waktu menikmati pemandangan.',
+      category: 'OUTDOOR' as const, type: 'TRIP' as const, coverUrl: cover('solo-trek-alps-2'),
+      startsAt: days(55, 8), endsAt: days(57, 16), venueName: 'Alps Trail', address: 'Alpine foothills', city: 'Alps', capacity: 10, price: 2_800_000,
+    },
   ];
   const events: Record<string, string> = {};
   for (const e of eventSeeds) {
@@ -396,38 +393,19 @@ async function main() {
     });
     events[e.slug] = created.id;
   }
-  await prisma.event.create({
-    data: {
-      slug: 'board-game-night-draft',
-      title: 'Board Game Night',
-      description: 'Malam seru main board game bareng di Game On Cafe.',
-      category: 'HOBBY',
-      type: 'HANGOUT',
-      coverUrl: img('photo-1610890716171-6b1bb98ffd09'),
-      startsAt: days(32, 19),
-      endsAt: days(32, 22),
-      venueName: 'Game On Cafe',
-      address: 'Jl. Kemang Raya No. 8',
-      city: 'Jakarta Selatan',
-      capacity: 24,
-      price: 50_000,
-      status: 'DRAFT',
-      createdById: adminId,
-    },
-  });
-  for (const [key, code] of [['michelle', 'MCH3LL'], ['kevin', 'KVN7WJ'], ['jonathan', 'JNT4HL']] as const) {
+  for (const [key, code] of [['dina', 'DIN3LL'], ['dino', 'DNO7WJ'], ['adrian', 'ADR4HL']] as const) {
     await prisma.eventRegistration.create({ data: { eventId: events['saturday-cafe-meetup'], userId: users[key], status: 'CONFIRMED', checkInCode: code } });
   }
-  await prisma.savedEvent.create({ data: { userId: users.michelle, eventId: events['rooftop-dinner-gathering'] } });
+  await prisma.savedEvent.create({ data: { userId: users.dina, eventId: events['rooftop-dinner-gathering'] } });
 
   // --------------------------------------------------------------- groups
   const groupSeeds = [
-    ['Chindo Foodies', 'FOOD', 'Berbagi rekomendasi makanan, hidden gems kuliner, dan rencana makan akhir pekan di Jabodetabek!', 'photo-1555396273-367ea4eb4db5'],
-    ['Travel Buddies', 'TRAVEL', 'Rencanakan trip, bagi itinerary, promo tiket, dan jelajahi dunia bersama!', 'photo-1493976040374-85c8e12f0c0e'],
-    ['Anime & ACG', 'HOBBIES', 'Diskusi anime, manga, figure, gaming, dan semua tentang budaya ACG!', 'photo-1563089145-599997674d42'],
-    ['Chindo Professionals', 'CAREER', 'Networking, berbagi saran karier, kolaborasi bisnis, dan bertumbuh bersama.', 'photo-1497215728101-856f4ea42174'],
-    ['Photography Club', 'LIFESTYLE', 'Abadikan momen, bagi foto jalanan, dan belajar komposisi foto.', 'photo-1516035069371-29a1b244cc32'],
-    ['Healthy Living', 'HEALTH', 'Rutinitas gym, pilates, jadwal badminton, dan obrolan nutrisi seimbang.', 'photo-1517838277536-f5f99be501cd'],
+    ['Chindo Foodies', 'FOOD', 'Berbagi rekomendasi makanan, hidden gems kuliner, dan rencana makan akhir pekan di Jabodetabek!', '/art/chibi-foodies-group.jpg'],
+    ['Travel Buddies', 'TRAVEL', 'Rencanakan trip, bagi itinerary, promo tiket, dan jelajahi dunia bersama!', '/images/covers/nomad-team.jpg'],
+    ['Anime & ACG', 'HOBBIES', 'Diskusi anime, manga, figure, gaming, dan semua tentang budaya ACG!', '/art/chibi-friends-cafe.jpg'],
+    ['Chindo Professionals', 'CAREER', 'Networking, berbagi saran karier, kolaborasi bisnis, dan bertumbuh bersama.', '/images/covers/events/career-workshop.jpg'],
+    ['Photography Club', 'LIFESTYLE', 'Abadikan momen, bagi foto jalanan, dan belajar komposisi foto.', '/images/covers/events/social-walk.jpg'],
+    ['Healthy Living', 'HEALTH', 'Rutinitas gym, pilates, jadwal badminton, dan obrolan nutrisi seimbang.', '/images/covers/events/solo-trek-alps-2.jpg'],
   ] as const;
   const groups: Record<string, { id: string; conversationId: string }> = {};
   for (const [name, category, description, photo] of groupSeeds) {
@@ -438,7 +416,7 @@ async function main() {
         name,
         category,
         description,
-        coverUrl: img(photo, 600),
+        coverUrl: photo,
         rules: ['Hormati semua anggota.', 'Dilarang spam, promosi tanpa izin, dan link judi online.', 'Jaga privasi sesama member.'],
         conversationId: conv.id,
         createdById: adminId,
@@ -447,9 +425,9 @@ async function main() {
     groups[name] = { id: g.id, conversationId: conv.id };
   }
   for (const [groupName, members] of [
-    ['Chindo Foodies', ['michelle', 'kevin']],
-    ['Travel Buddies', ['michelle']],
-    ['Healthy Living', ['kevin']],
+    ['Chindo Foodies', ['dina', 'dino']],
+    ['Travel Buddies', ['dina']],
+    ['Healthy Living', ['dino']],
   ] as const) {
     const g = groups[groupName];
     for (const m of members) {
@@ -459,14 +437,14 @@ async function main() {
     await prisma.group.update({ where: { id: g.id }, data: { memberCount: members.length } });
   }
   const foodies = groups['Chindo Foodies'];
-  await prisma.groupPost.create({ data: { groupId: foodies.id, authorId: users.michelle, body: 'Ada yang sudah coba matcha gelato baru di Pantjoran PIK? Worth the hype banget!' } });
-  await prisma.groupPost.create({ data: { groupId: foodies.id, authorId: users.kevin, body: 'Weekend ini ada yang mau hunting bakmi di Muara Karang bareng?' } });
+  await prisma.groupPost.create({ data: { groupId: foodies.id, authorId: users.dina, body: 'Ada yang sudah coba matcha gelato baru di Pantjoran PIK? Worth the hype banget!' } });
+  await prisma.groupPost.create({ data: { groupId: foodies.id, authorId: users.dino, body: 'Weekend ini ada yang mau hunting bakmi di Muara Karang bareng?' } });
   let lastId: bigint | null = null;
   let lastAt: Date | null = null;
   for (const [who, body, mins] of [
-    ['michelle', 'Halo semua! Sabtu ini ada yang ikut Saturday Cafe Meetup?', 90],
-    ['kevin', 'Aku ikut! Sekalian cari rekomendasi dim sum enak di Senopati 😄', 60],
-    ['michelle', 'Sip, nanti kita lanjut makan setelah meetup ya.', 30],
+    ['dina', 'Halo semua! Sabtu ini ada yang ikut Saturday Cafe Meetup?', 90],
+    ['dino', 'Aku ikut! Sekalian cari rekomendasi dim sum enak di Senopati 😄', 60],
+    ['dina', 'Sip, nanti kita lanjut makan setelah meetup ya.', 30],
   ] as const) {
     const m = await prisma.message.create({
       data: { conversationId: foodies.conversationId, senderId: users[who], body, createdAt: new Date(now.getTime() - mins * 60 * 1000), clientMessageId: `seed-${mins}` },
@@ -476,25 +454,25 @@ async function main() {
   }
   await prisma.conversation.update({ where: { id: foodies.conversationId }, data: { lastMessageId: lastId, lastMessageAt: lastAt } });
 
-  // Message request: Vincent (member gratis) → Clarissa
+  // Message request: Tests (member gratis) → Emily
   await prisma.messageRequest.create({
     data: {
-      fromUserId: users.vincent,
-      toUserId: users.clarissa,
-      firstMessage: 'Hai Clarissa! Salam kenal, aku lihat kamu juga suka specialty coffee.',
+      fromUserId: users.tests,
+      toUserId: users.emily,
+      firstMessage: 'Hai Emily! Salam kenal, aku lihat kamu juga suka specialty coffee.',
       expiresAt: new Date(now.getTime() + 14 * DAY),
     },
   });
 
-  // Matchmaking: Michelle sedang konsultasi paket Basic
+  // Matchmaking: Dina sedang konsultasi paket Basic
   await prisma.matchmakingEngagement.create({
-    data: { clientId: users.michelle, productId: mmBasic.id, introQuota: mmBasic.introQuota ?? 3, consultationNote: 'Ingin kenalan dengan yang serius dan suka traveling.' },
+    data: { clientId: users.dina, productId: mmBasic.id, introQuota: mmBasic.introQuota ?? 3, consultationNote: 'Ingin kenalan dengan yang serius dan suka traveling.' },
   });
 
   await prisma.notification.createMany({
     data: [
-      { userId: users.michelle, type: 'EVENT', title: 'Pengingat event', body: 'Saturday Cafe Meetup minggu ini. Sampai jumpa!', data: { eventId: events['saturday-cafe-meetup'] } },
-      { userId: users.michelle, type: 'SYSTEM', title: 'Selamat datang di Chibi!', body: 'Lengkapi profilmu agar lebih mudah dapat teman baru.' },
+      { userId: users.dina, type: 'EVENT', title: 'Pengingat event', body: 'Saturday Cafe Meetup minggu ini. Sampai jumpa!', data: { eventId: events['saturday-cafe-meetup'] } },
+      { userId: users.dina, type: 'SYSTEM', title: 'Selamat datang di Chibi!', body: 'Lengkapi profilmu agar lebih mudah dapat teman baru.' },
     ],
   });
 
@@ -503,8 +481,7 @@ async function main() {
   });
 
   console.log('Seed selesai.');
-  console.log(`  Staf   : superadmin@chibi.id, admin@chibi.id, matchmaker@chibi.id  (password: ${SEED_PASSWORDS.staff})`);
-  console.log(`  Member : michelle@, kevin@ (Premium), clarissa@, jonathan@, vincent@chibi.id  (password: ${SEED_PASSWORDS.member})`);
+  console.log(`  ${people.length} akun, ${eventSeeds.length} event, password demo: ${SEED_PASSWORDS.member}`);
 }
 
 main()

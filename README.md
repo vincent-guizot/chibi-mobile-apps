@@ -78,13 +78,16 @@ Gunakan hanya di lingkungan lokal. Jangan publikasikan database yang memuat akun
 
 | Email | Password | Masuk ke |
 |---|---|---|
-| superadmin@chibi.id | `ChibiAdmin2026` | `/admin` — semua akses |
-| admin@chibi.id | `ChibiAdmin2026` | `/admin` — operasional harian |
-| matchmaker@chibi.id | `ChibiAdmin2026` | `/admin/matchmaking` — hanya klien yang ditugaskan |
-| michelle@chibi.id | `Chibi2026` | `/home` — member Premium |
-| vincent@chibi.id | `Chibi2026` | `/home` — member biasa, untuk mencoba beli Premium |
+| vincent@owner.com | `123` | `/admin` — semua akses |
+| admin@mail.com | `123` | `/admin` — operasional harian |
+| matchmaker@mail.com | `123` | `/admin/matchmaking` — hanya klien yang ditugaskan |
+| dina@mail.com | `123` | `/home` — member Premium |
+| dino@mail.com | `123` | `/home` — member Premium dan kandidat matchmaking |
+| tests@mail.com | `123` | `/home` — member biasa, untuk mencoba beli Premium |
 
-Member lain: `kevin@`, `clarissa@`, `jonathan@` (password `Chibi2026`). Akun yang sama dipakai di mode demo.
+Member lain: `adrian@mail.com`, `aiko@mail.com`, `cian@mail.com`, `daniel@mail.com`, `emily@mail.com`, dan `saoirse@mail.com`. Semua memakai password `123` untuk development dan demo lokal saja. Seed ini menolak dijalankan pada mode production.
+
+Gunakan [inisialisasi production](api/README.md#inisialisasi-production) untuk membuat owner dan katalog awal pada database production yang terpisah. Rekening resmi, harga, dan email SMTP harus dikonfigurasi sebelum transaksi dibuka.
 
 ## Satu hal yang perlu diingat
 
