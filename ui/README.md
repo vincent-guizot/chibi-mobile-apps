@@ -57,6 +57,10 @@ Gunakan API lokal dengan **database uji tersendiri**, misalnya `chibi_browser_te
 
 Jalankan API di port 3100 dan hasil `npm run build` UI dalam mode API di port 3105 dengan `npm start`. Dari terminal lain di direktori `ui`, jalankan `npm run test:e2e`. Gunakan Chrome yang terpasang atau pilih Edge dengan `$env:CHIBI_BROWSER='msedge'` di PowerShell. Mode offline memerlukan service worker dari build produksi.
 
+Untuk menguji build terisolasi, set `CHIBI_NEXT_DIST_DIR` ke folder build uji dan `API_INTERNAL_URL` serta `NEXT_PUBLIC_WS_URL` ke API uji sebelum build dan start. Gunakan nilai yang sama untuk `CHIBI_NEXT_DIST_DIR` pada kedua perintah.
+
+Untuk Go Live, isi `NEXT_PUBLIC_TERMS_URL` dan `NEXT_PUBLIC_PRIVACY_POLICY_URL` dengan dokumen publik yang telah disetujui, `API_INTERNAL_URL` dengan alamat backend, serta `NEXT_PUBLIC_WS_URL` dengan URL HTTPS API. Tetapkan `NEXT_PUBLIC_DEMO_MODE=false` dan `CHIBI_DEPLOY_ENV=production` saat membangun UI publik agar konfigurasi tersebut ikut diperiksa.
+
 ## Struktur folder
 
 ```
@@ -103,6 +107,13 @@ Cara membaca: halaman di `app/` memanggil hook di `hooks/`, hook memanggil `lib/
 - Folder `src/contracts/` adalah salinan. Edit aslinya di `../api/src/contracts`, lalu jalankan `npm run sync:contracts`.
 
 ## Tampilan (mengikuti mockup)
+
+### Aset publik
+
+- `public/brand/` berisi logo HD transparan (SVG dan PNG), maskot, serta wordmark untuk header.
+- `public/icons/` berisi ikon PWA, Apple Touch, badge notifikasi, dan `brands/` untuk ikon layanan eksternal dalam WebP lossless. Favicon Next.js berada di `src/app/favicon.ico`.
+- `public/images/avatars/` berisi dua belas foto profil lokal beresolusi 512 × 512 piksel. `public/images/covers/events/` berisi sepuluh foto cover event beresolusi 1586 × 992 piksel. Foto grup berada di `public/images/covers/`.
+- `public/art/` berisi ilustrasi Chibi. Sticker sheet tunggal yang sudah dikompresi lossless berada di `public/art/stickers/`.
 
 Seluruh UI member mengikuti mockup Chibi: header (kembali · wordmark · lonceng · avatar), judul halaman Playfair Display, kartu putih bersudut 16px, tombol pil biru `#0B63F6`, bottom nav 5 tab.
 
