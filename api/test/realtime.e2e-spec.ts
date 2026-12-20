@@ -29,13 +29,32 @@ describe('Realtime (Socket.io)', () => {
     await expect(connect()).rejects.toThrow('AUTH_REQUIRED');
   });
 
+  it('logout memutus socket sesi yang dicabut tanpa memutus perangkat lain', async () => {
+    const first = await h.login('dino@mail.com');
+    const second = await h.login('dino@mail.com');
+    const removed = await connect(first.token);
+    const retained = await connect(second.token);
+    try {
+      const disconnected = new Promise<void>((resolve) => removed.once('disconnect', () => resolve()));
+      await first.post('/auth/logout').expect(200);
+      await disconnected;
+      expect(removed.connected).toBe(false);
+      expect(retained.connected).toBe(true);
+      await first.get('/me').expect(401);
+      await second.get('/me').expect(200);
+    } finally {
+      removed.close();
+      retained.close();
+    }
+  });
+
   it('pesan baru dikirim ke anggota percakapan lewat room user', async () => {
-    const kevin = await h.login('kevin@chibi.id');
-    const michelle = await h.login('michelle@chibi.id');
-    const socket = await connect(michelle.token);
+    const dino = await h.login('dino@mail.com');
+    const dina = await h.login('dina@mail.com');
+    const socket = await connect(dina.token);
     const group = await h.prisma.group.findFirstOrThrow({ where: { name: 'Chindo Foodies' } });
     const received = new Promise<{ body: string; isMine: boolean }>((resolve) => socket.on('message', resolve));
-    const sent = await kevin.post(`/conversations/${group.conversationId}/messages`, { clientMessageId: 'rt-test-0001', body: 'Halo realtime!' });
+    const sent = await dino.post(`/conversations/${group.conversationId}/messages`, { clientMessageId: 'rt-test-0001', body: 'Halo realtime!' });
     expect(sent.status).toBe(201);
     const msg = await received;
     expect(msg.body).toBe('Halo realtime!');

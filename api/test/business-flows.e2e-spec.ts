@@ -13,25 +13,25 @@ let h: Harness;
 let admin: Session;
 let superAdmin: Session;
 let matchmaker: Session;
-let vincent: Session; // member gratis → beli Premium
-let jonathan: Session; // member gratis, whoCanMessage=EVERYONE
-let clarissa: Session; // member gratis, kandidat matchmaking
-let kevin: Session; // Premium
-let michelle: Session; // Premium + klien matchmaking
+let tests: Session; // member gratis → beli Premium
+let adrian: Session; // member gratis, whoCanMessage=EVERYONE
+let emily: Session; // member gratis, kandidat matchmaking
+let dino: Session; // Premium
+let dina: Session; // Premium + klien matchmaking
 
 const ids: Record<string, string> = {};
 
 beforeAll(async () => {
   h = await createHarness();
-  [admin, superAdmin, matchmaker, vincent, jonathan, clarissa, kevin, michelle] = await Promise.all([
-    h.login('admin@chibi.id'),
-    h.login('superadmin@chibi.id'),
-    h.login('matchmaker@chibi.id'),
-    h.login('vincent@chibi.id'),
-    h.login('jonathan@chibi.id'),
-    h.login('clarissa@chibi.id'),
-    h.login('kevin@chibi.id'),
-    h.login('michelle@chibi.id'),
+  [admin, superAdmin, matchmaker, tests, adrian, emily, dino, dina] = await Promise.all([
+    h.login('admin@mail.com'),
+    h.login('vincent@owner.com'),
+    h.login('matchmaker@mail.com'),
+    h.login('tests@mail.com'),
+    h.login('adrian@mail.com'),
+    h.login('emily@mail.com'),
+    h.login('dino@mail.com'),
+    h.login('dina@mail.com'),
   ]);
   const groups = await h.prisma.group.findMany();
   ids.foodies = groups.find((g) => g.name === 'Chindo Foodies')!.id;
@@ -47,6 +47,30 @@ afterAll(async () => {
 
 // =================================================================== AUTH
 describe('Auth & sesi', () => {
+  it('seed berisi 12 akun dengan avatar lokal unik dan 10 event dengan cover lokal unik', async () => {
+    const avatars = {
+      'vincent@owner.com': 'vincent.jpg', 'admin@mail.com': 'admin-operasional.jpg',
+      'matchmaker@mail.com': 'grace-lim.jpg', 'tests@mail.com': 'tests-chibi.jpg',
+      'dino@mail.com': 'dino.jpg', 'dina@mail.com': 'dina.jpg',
+      'adrian@mail.com': 'adrian-cheung.jpg', 'aiko@mail.com': 'aiko-tanaka.jpg',
+      'cian@mail.com': 'cian-orourke.jpg', 'daniel@mail.com': 'daniel-pratama.jpg',
+      'emily@mail.com': 'emily-wijaya.jpg', 'saoirse@mail.com': 'saoirse-oconnell.jpg',
+    };
+    expect(await h.prisma.user.count()).toBe(Object.keys(avatars).length);
+    for (const [email, filename] of Object.entries(avatars)) {
+      const session = await h.login(email, '123');
+      const response = await session.get('/me').expect(200);
+      expect(response.body.data.profile.avatarUrl).toBe(`/images/avatars/${filename}`);
+    }
+    const events = await h.prisma.event.findMany();
+    expect(events).toHaveLength(10);
+    expect(events.every((event) => event.status === 'PUBLISHED')).toBe(true);
+    expect(new Set(events.map((event) => event.coverUrl)).size).toBe(10);
+    for (const event of events) {
+      expect(event.coverUrl).toMatch(/^\/images\/covers\/events\/[a-z0-9-]+\.jpg$/);
+    }
+  });
+
   it('register membuat akun, role USER, consent, dan email verifikasi', async () => {
     const res = await h.http().post('/auth/register').send({
       displayName: 'Andre Gunawan',
@@ -68,6 +92,12 @@ describe('Auth & sesi', () => {
 
   it('menolak password lemah dengan pesan validasi', async () => {
     const res = await h.http().post('/auth/register').send({ displayName: 'X Y', email: 'x@example.com', password: 'pendek', acceptTerms: true });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('menolak password yang melebihi 72 byte meskipun kurang dari 72 karakter', async () => {
+    const res = await h.http().post('/auth/register').send({ displayName: 'X Y', email: 'x@example.com', password: `Ab1${'漢'.repeat(24)}`, acceptTerms: true });
     expect(res.status).toBe(400);
     expect(res.body.code).toBe('VALIDATION_FAILED');
   });
@@ -103,15 +133,26 @@ describe('Auth & sesi', () => {
     expect((await h.login(email, 'Rahasia456')).userId).toBe(previous.userId);
   });
 
+  it('ganti password mencabut sesi lain dan mempertahankan sesi saat ini', async () => {
+    const email = 'andre@example.com';
+    const current = await h.login(email, 'Rahasia456');
+    const other = await h.login(email, 'Rahasia456');
+    await current.post('/auth/change-password', { currentPassword: 'Rahasia456', newPassword: 'Rahasia789' }).expect(200);
+    await other.get('/me').expect(401);
+    await current.get('/me').expect(200);
+    await h.http().post('/auth/login').send({ email, password: 'Rahasia456' }).expect(401);
+    expect((await h.login(email, 'Rahasia789')).userId).toBe(current.userId);
+  });
+
   it('login gagal tercatat di audit log; tidak ada backdoor admin', async () => {
-    const res = await h.http().post('/auth/login').send({ email: 'admin@chibi.id', password: 'admin' });
+    const res = await h.http().post('/auth/login').send({ email: 'admin@mail.com', password: 'admin' });
     expect(res.status).toBe(401);
     const log = await h.prisma.auditLog.findFirst({ where: { action: 'auth.login_failed' }, orderBy: { id: 'desc' } });
-    expect(log?.summary).toContain('admin@chibi.id');
+    expect(log?.summary).toContain('admin@mail.com');
   });
 
   it('refresh token berotasi dan logout mencabut sesi', async () => {
-    const s = await h.login('jonathan@chibi.id');
+    const s = await h.login('adrian@mail.com');
     const r1 = await h.http().post('/auth/refresh').set('Cookie', s.cookie);
     expect(r1.status).toBe(200);
     const newCookie = (r1.headers['set-cookie'] as unknown as string[])[0].split(';')[0];
@@ -135,7 +176,7 @@ describe('Auth & sesi', () => {
 // =================================================================== RBAC
 describe('RBAC', () => {
   it('member tidak bisa membuka endpoint admin', async () => {
-    const res = await vincent.get('/admin/stats');
+    const res = await tests.get('/admin/stats');
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('PERMISSION_DENIED');
   });
@@ -154,16 +195,16 @@ describe('RBAC', () => {
 // =========================================================== PREMIUM FLOW
 describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
   it('member gratis tidak bisa join grup & discover', async () => {
-    const join = await vincent.post(`/groups/${ids.foodies}/join`);
+    const join = await tests.post(`/groups/${ids.foodies}/join`);
     expect(join.status).toBe(403);
     expect(join.body.code).toBe('PREMIUM_REQUIRED');
-    expect((await vincent.get('/discover')).body.code).toBe('PREMIUM_REQUIRED');
+    expect((await tests.get('/discover')).body.code).toBe('PREMIUM_REQUIRED');
   });
 
   it('checkout membuat invoice dengan kode unik dan nomor CHB-PRM', async () => {
     const products = await h.http().get('/products?type=PREMIUM');
     ids.premiumProduct = products.body.data[0].id;
-    const checkout = () => vincent.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
+    const checkout = () => tests.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
     const results = await Promise.all([checkout(), checkout()]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
     const res = results.find((r) => r.status === 201)!;
@@ -178,17 +219,28 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
   });
 
   it('tidak bisa membuat invoice Premium kedua selama yang pertama terbuka', async () => {
-    const res = await vincent.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
+    const res = await tests.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct });
     expect(res.status).toBe(409);
     expect(res.body.code).toBe('OPEN_ORDER_EXISTS');
   });
 
+  it('menolak file dengan isi palsu dan tidak membuat record media', async () => {
+    const before = await h.prisma.media.count({ where: { ownerId: tests.userId } });
+    const response = await h.http().post('/media')
+      .set('Authorization', `Bearer ${tests.token}`)
+      .field('purpose', 'AVATAR')
+      .attach('file', Buffer.from('Ini bukan gambar'), { filename: 'avatar.png', contentType: 'image/png' });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe('FILE_TYPE');
+    expect(await h.prisma.media.count({ where: { ownerId: tests.userId } })).toBe(before);
+  });
+
   it('upload bukti → AWAITING_VERIFICATION, file privat pakai URL bertanda tangan', async () => {
-    const mediaId = await vincent.upload('PAYMENT_PROOF');
-    const order = (await vincent.get(`/orders/${ids.premiumOrder}`)).body.data;
-    const submit = () => vincent.post(`/orders/${ids.premiumOrder}/proofs`, {
+    const mediaId = await tests.upload('PAYMENT_PROOF');
+    const order = (await tests.get(`/orders/${ids.premiumOrder}`)).body.data;
+    const submit = () => tests.post(`/orders/${ids.premiumOrder}/proofs`, {
       senderBank: 'BCA',
-      senderName: 'Vincent Tan',
+      senderName: 'Tests Chibi',
       transferredAmount: order.totalAmount,
       transferredAt: new Date().toISOString(),
       proofMediaId: mediaId,
@@ -225,21 +277,21 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
   });
 
   it('Premium aktif 30 hari; sekarang bisa join grup', async () => {
-    const me = (await vincent.get('/me')).body.data;
+    const me = (await tests.get('/me')).body.data;
     expect(me.entitlements.isPremium).toBe(true);
     expect(me.entitlements.premiumStatus).toBe('ACTIVE');
-    const sub = (await vincent.get('/me/subscription')).body.data;
+    const sub = (await tests.get('/me/subscription')).body.data;
     expect(sub.daysLeft).toBe(30);
-    const join = await vincent.post(`/groups/${ids.foodies}/join`);
+    const join = await tests.post(`/groups/${ids.foodies}/join`);
     expect(join.status).toBe(200);
     expect(join.body.data.membership.status).toBe('ACTIVE');
     expect(join.body.data.conversationId).toBeTruthy();
   });
 
   it('perpanjangan sebelum habis menambah hari, bukti ditolak memberi waktu 24 jam lagi', async () => {
-    const order = (await vincent.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct })).body.data;
-    const mediaId = await vincent.upload('PAYMENT_PROOF');
-    await vincent.post(`/orders/${order.id}/proofs`, {
+    const order = (await tests.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct })).body.data;
+    const mediaId = await tests.upload('PAYMENT_PROOF');
+    await tests.post(`/orders/${order.id}/proofs`, {
       senderBank: 'BCA', senderName: 'Vincent', transferredAmount: 1000, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
     });
     const proofId = (await admin.get(`/orders/${order.id}`)).body.data.proofs[0].id;
@@ -247,13 +299,13 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
     expect(rejected.body.data.status).toBe('AWAITING_PAYMENT');
     expect(new Date(rejected.body.data.expiresAt).getTime()).toBeGreaterThan(Date.now() + 23 * 60 * 60 * 1000);
 
-    const media2 = await vincent.upload('PAYMENT_PROOF');
-    await vincent.post(`/orders/${order.id}/proofs`, {
+    const media2 = await tests.upload('PAYMENT_PROOF');
+    await tests.post(`/orders/${order.id}/proofs`, {
       senderBank: 'BCA', senderName: 'Vincent', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: media2,
     });
     const proof2 = (await admin.get(`/orders/${order.id}`)).body.data.proofs.find((p: { status: string }) => p.status === 'PENDING');
     await admin.post(`/admin/payments/${proof2.id}/approve`);
-    const sub = (await vincent.get('/me/subscription')).body.data;
+    const sub = (await tests.get('/me/subscription')).body.data;
     expect(sub.daysLeft).toBe(60);
     expect(sub.periods).toHaveLength(2);
   });
@@ -262,39 +314,39 @@ describe('Premium: invoice → bukti transfer → verifikasi admin', () => {
 // ================================================== GRACE → EXPIRED → FREEZE
 describe('Masa tenggang 7 hari & pembekuan grup', () => {
   it('periode habis → GRACE, akses tetap penuh', async () => {
-    const sub = await h.prisma.subscription.findUniqueOrThrow({ where: { userId: kevin.userId } });
+    const sub = await h.prisma.subscription.findUniqueOrThrow({ where: { userId: dino.userId } });
     const end = new Date(Date.now() - DAY_MS);
     await h.prisma.subscription.update({ where: { id: sub.id }, data: { currentPeriodEnd: end, graceEndsAt: new Date(end.getTime() + 7 * DAY_MS) } });
     await h.app.get(SubscriptionsService).runTransitions();
-    const me = (await kevin.get('/me')).body.data;
+    const me = (await dino.get('/me')).body.data;
     expect(me.entitlements.premiumStatus).toBe('GRACE');
     expect(me.entitlements.isPremium).toBe(true);
-    expect((await kevin.get('/discover')).status).toBe(200);
+    expect((await dino.get('/discover')).status).toBe(200);
   });
 
   it('lewat 7 hari → EXPIRED, keanggotaan grup FROZEN, chat grup terkunci', async () => {
-    await h.prisma.subscription.update({ where: { userId: kevin.userId }, data: { graceEndsAt: new Date(Date.now() - 1000) } });
+    await h.prisma.subscription.update({ where: { userId: dino.userId }, data: { graceEndsAt: new Date(Date.now() - 1000) } });
     await h.app.get(SubscriptionsService).runTransitions();
-    const me = (await kevin.get('/me')).body.data;
+    const me = (await dino.get('/me')).body.data;
     expect(me.entitlements.isPremium).toBe(false);
-    const group = (await kevin.get(`/groups/${ids.foodies}`)).body.data;
+    const group = (await dino.get(`/groups/${ids.foodies}`)).body.data;
     expect(group.membership.status).toBe('FROZEN');
     const conv = await h.prisma.group.findUniqueOrThrow({ where: { id: ids.foodies } });
-    const send = await kevin.post(`/conversations/${conv.conversationId}/messages`, { clientMessageId: 'kevin-frozen-1', body: 'halo' });
+    const send = await dino.post(`/conversations/${conv.conversationId}/messages`, { clientMessageId: 'dino-frozen-1', body: 'halo' });
     expect(send.body.code).toBe('PREMIUM_REQUIRED');
-    const log = await h.prisma.auditLog.findFirst({ where: { action: 'group.freeze', entityId: kevin.userId } });
+    const log = await h.prisma.auditLog.findFirst({ where: { action: 'group.freeze', entityId: dino.userId } });
     expect(log).toBeTruthy();
   });
 
   it('perpanjang lagi → keanggotaan grup kembali ACTIVE', async () => {
-    const order = (await kevin.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct })).body.data;
-    const mediaId = await kevin.upload('PAYMENT_PROOF');
-    await kevin.post(`/orders/${order.id}/proofs`, {
-      senderBank: 'Mandiri', senderName: 'Kevin', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
+    const order = (await dino.post('/orders', { productType: 'PREMIUM', productId: ids.premiumProduct })).body.data;
+    const mediaId = await dino.upload('PAYMENT_PROOF');
+    await dino.post(`/orders/${order.id}/proofs`, {
+      senderBank: 'Mandiri', senderName: 'Dino', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
     });
     const proof = (await admin.get(`/orders/${order.id}`)).body.data.proofs[0];
     await admin.post(`/admin/payments/${proof.id}/approve`);
-    const group = (await kevin.get(`/groups/${ids.foodies}`)).body.data;
+    const group = (await dino.get(`/groups/${ids.foodies}`)).body.data;
     expect(group.membership.status).toBe('ACTIVE');
   });
 });
@@ -302,7 +354,7 @@ describe('Masa tenggang 7 hari & pembekuan grup', () => {
 // ================================================================= EVENTS
 describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
   it('event khusus Premium menolak member gratis', async () => {
-    const res = await jonathan.post(`/events/${ids.careerPremiumOnly}/register`);
+    const res = await adrian.post(`/events/${ids.careerPremiumOnly}/register`);
     expect(res.body.code).toBe('PREMIUM_REQUIRED');
   });
 
@@ -323,23 +375,23 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
     expect(created.status).toBe(201);
     expect(created.body.data.status).toBe('DRAFT');
     ids.dimsum = created.body.data.id;
-    expect((await jonathan.post(`/events/${ids.dimsum}/register`)).body.code).toBe('REGISTRATION_CLOSED');
+    expect((await adrian.post(`/events/${ids.dimsum}/register`)).body.code).toBe('REGISTRATION_CLOSED');
     await admin.post(`/admin/events/${ids.dimsum}/publish`);
 
-    const r1 = await jonathan.post(`/events/${ids.dimsum}/register`);
+    const r1 = await adrian.post(`/events/${ids.dimsum}/register`);
     expect(r1.body.data.registration.status).toBe('CONFIRMED');
     expect(r1.body.data.registration.checkInCode).toMatch(/^[A-Z0-9]{6}$/);
-    const r2 = await clarissa.post(`/events/${ids.dimsum}/register`);
+    const r2 = await emily.post(`/events/${ids.dimsum}/register`);
     expect(r2.body.data.registration.status).toBe('WAITLISTED');
     expect(r2.body.data.registration.waitlistPosition).toBe(1);
 
-    await jonathan.post(`/events/${ids.dimsum}/cancel`);
-    const detail = (await clarissa.get(`/events/${ids.dimsum}`)).body.data;
+    await adrian.post(`/events/${ids.dimsum}/cancel`);
+    const detail = (await emily.get(`/events/${ids.dimsum}`)).body.data;
     expect(detail.myRegistration.status).toBe('CONFIRMED');
   });
 
   it('check-in dengan kode → ATTENDED, tidak bisa dua kali', async () => {
-    const detail = (await clarissa.get(`/events/${ids.dimsum}`)).body.data;
+    const detail = (await emily.get(`/events/${ids.dimsum}`)).body.data;
     const code = detail.myRegistration.checkInCode;
     const ok = await admin.post(`/admin/events/${ids.dimsum}/check-in`, { code });
     expect(ok.body.data.status).toBe('ATTENDED');
@@ -348,67 +400,67 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
   });
 
   it('event berbayar: registrasi menahan kursi + invoice CHB-EVT; batal → invoice batal', async () => {
-    const r = await jonathan.post(`/events/${ids.rooftop}/register`);
+    const r = await adrian.post(`/events/${ids.rooftop}/register`);
     expect(r.body.data.registration.status).toBe('PENDING_PAYMENT');
     expect(r.body.data.order.invoiceNo).toMatch(/^CHB-EVT-/);
     expect(r.body.data.order.baseAmount).toBe(250000);
     const orderId = r.body.data.order.id;
-    await jonathan.post(`/events/${ids.rooftop}/cancel`);
-    const order = (await jonathan.get(`/orders/${orderId}`)).body.data;
+    await adrian.post(`/events/${ids.rooftop}/cancel`);
+    const order = (await adrian.get(`/orders/${orderId}`)).body.data;
     expect(order.status).toBe('CANCELLED');
   });
 
   it('invoice event yang lewat batas → EXPIRED oleh job', async () => {
-    const r = await clarissa.post(`/events/${ids.rooftop}/register`);
+    const r = await emily.post(`/events/${ids.rooftop}/register`);
     const orderId = r.body.data.order.id;
     await h.prisma.order.update({ where: { id: orderId }, data: { expiresAt: new Date(Date.now() - 1000) } });
     const n = await h.app.get(OrdersService).expireDue();
     expect(n).toBeGreaterThanOrEqual(1);
-    const detail = (await clarissa.get(`/events/${ids.rooftop}`)).body.data;
+    const detail = (await emily.get(`/events/${ids.rooftop}`)).body.data;
     expect(detail.myRegistration.status).toBe('EXPIRED');
   });
 
   it('user lunas lalu batal sendiri → tanpa refund', async () => {
-    const r = await jonathan.post(`/events/${ids.rooftop}/register`);
-    const mediaId = await jonathan.upload('PAYMENT_PROOF');
-    await jonathan.post(`/orders/${r.body.data.order.id}/proofs`, {
-      senderBank: 'BCA', senderName: 'Jonathan', transferredAmount: r.body.data.order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
+    const r = await adrian.post(`/events/${ids.rooftop}/register`);
+    const mediaId = await adrian.upload('PAYMENT_PROOF');
+    await adrian.post(`/orders/${r.body.data.order.id}/proofs`, {
+      senderBank: 'BCA', senderName: 'Adrian', transferredAmount: r.body.data.order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
     });
     const proof = (await admin.get(`/orders/${r.body.data.order.id}`)).body.data.proofs[0];
     await admin.post(`/admin/payments/${proof.id}/approve`);
-    expect((await jonathan.get(`/events/${ids.rooftop}`)).body.data.myRegistration.status).toBe('CONFIRMED');
-    await jonathan.post(`/events/${ids.rooftop}/cancel`);
-    expect((await jonathan.get('/me/refunds')).body.data).toHaveLength(0);
-    const order = (await jonathan.get(`/orders/${r.body.data.order.id}`)).body.data;
+    expect((await adrian.get(`/events/${ids.rooftop}`)).body.data.myRegistration.status).toBe('CONFIRMED');
+    await adrian.post(`/events/${ids.rooftop}/cancel`);
+    expect((await adrian.get('/me/refunds')).body.data).toHaveLength(0);
+    const order = (await adrian.get(`/orders/${r.body.data.order.id}`)).body.data;
     expect(order.status).toBe('PAID');
   });
 
   it('admin membatalkan event berbayar → refund otomatis → user isi rekening → admin proses', async () => {
-    const r = await vincent.post(`/events/${ids.rooftop}/register`);
+    const r = await tests.post(`/events/${ids.rooftop}/register`);
     const order = r.body.data.order;
-    const mediaId = await vincent.upload('PAYMENT_PROOF');
-    await vincent.post(`/orders/${order.id}/proofs`, {
+    const mediaId = await tests.upload('PAYMENT_PROOF');
+    await tests.post(`/orders/${order.id}/proofs`, {
       senderBank: 'BCA', senderName: 'Vincent', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
     });
     const proof = (await admin.get(`/orders/${order.id}`)).body.data.proofs[0];
     await admin.post(`/admin/payments/${proof.id}/approve`);
 
-    const pending = (await jonathan.post(`/events/${ids.rooftop}/register`)).body.data.order;
-    const pendingMedia = await jonathan.upload('PAYMENT_PROOF');
-    const pendingProof = (await jonathan.post(`/orders/${pending.id}/proofs`, {
-      senderBank: 'BCA', senderName: 'Jonathan', transferredAmount: pending.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: pendingMedia,
+    const pending = (await adrian.post(`/events/${ids.rooftop}/register`)).body.data.order;
+    const pendingMedia = await adrian.upload('PAYMENT_PROOF');
+    const pendingProof = (await adrian.post(`/orders/${pending.id}/proofs`, {
+      senderBank: 'BCA', senderName: 'Adrian', transferredAmount: pending.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: pendingMedia,
     })).body.data.proofs[0];
     const cancel = await admin.post(`/admin/events/${ids.rooftop}/cancel`, { reason: 'Venue tutup mendadak' });
     expect(cancel.body.data.refundsCreated).toBe(1);
     expect(cancel.body.data.pendingVerification).toBe(1);
     const rejected = await admin.post(`/admin/payments/${pendingProof.id}/reject`, { reason: 'Bukti tidak valid' });
     expect(rejected.body.data.status).toBe('CANCELLED');
-    const refunds = (await vincent.get('/me/refunds')).body.data;
+    const refunds = (await tests.get('/me/refunds')).body.data;
     expect(refunds).toHaveLength(1);
     expect(refunds[0].refundNo).toMatch(/^RFD-\d{4}-\d{4}$/);
     expect(refunds[0].status).toBe('AWAITING_ACCOUNT');
 
-    const set = await vincent.patch(`/refunds/${refunds[0].id}/account`, { destinationBank: 'BCA', destinationAccount: '1234567890', destinationName: 'Vincent Tan' });
+    const set = await tests.patch(`/refunds/${refunds[0].id}/account`, { destinationBank: 'BCA', destinationAccount: '1234567890', destinationName: 'Tests Chibi' });
     expect(set.body.data.status).toBe('READY');
     expect(set.body.data.destinationAccountMasked).toBe('****7890');
 
@@ -418,7 +470,7 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
     expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
     const done = results.find((r) => r.status === 200)!;
     expect(done.body.data.status).toBe('PROCESSED');
-    expect((await vincent.get(`/orders/${order.id}`)).body.data.status).toBe('REFUNDED');
+    expect((await tests.get(`/orders/${order.id}`)).body.data.status).toBe('REFUNDED');
 
     // Nomor rekening disamarkan di audit log.
     const log = await h.prisma.auditLog.findFirst({ where: { action: 'refund.account_set' }, orderBy: { id: 'desc' } });
@@ -429,55 +481,55 @@ describe('Event: RSVP, kuota, waitlist, tiket berbayar, refund', () => {
 // ============================================================== MESSAGING
 describe('Chat: aturan pesan langsung vs permintaan pesan', () => {
   it('member gratis → target PREMIUM-only menjadi message request, lalu diterima', async () => {
-    const res = await jonathan.post('/direct', { toUserId: clarissa.userId, body: 'Halo Clarissa, salam kenal!' });
+    const res = await adrian.post('/direct', { toUserId: emily.userId, body: 'Halo Emily, salam kenal!' });
     expect(res.body.data.kind).toBe('REQUEST');
-    const inbox = (await clarissa.get('/message-requests')).body.data;
-    const req = inbox.find((r: { from: { id: string } }) => r.from.id === jonathan.userId);
-    const accepted = await clarissa.post(`/message-requests/${req.id}/accept`);
+    const inbox = (await emily.get('/message-requests')).body.data;
+    const req = inbox.find((r: { from: { id: string } }) => r.from.id === adrian.userId);
+    const accepted = await emily.post(`/message-requests/${req.id}/accept`);
     expect(accepted.body.data.conversationId).toBeTruthy();
-    const msgs = (await clarissa.get(`/conversations/${accepted.body.data.conversationId}/messages`)).body.data.items;
-    expect(msgs[0].body).toBe('Halo Clarissa, salam kenal!');
+    const msgs = (await emily.get(`/conversations/${accepted.body.data.conversationId}/messages`)).body.data.items;
+    expect(msgs[0].body).toBe('Halo Emily, salam kenal!');
   });
 
   it('member Premium mengirim langsung; clientMessageId mencegah pesan ganda', async () => {
-    const res = await michelle.post('/direct', { toUserId: clarissa.userId, body: 'Hai Clarissa!' });
+    const res = await dina.post('/direct', { toUserId: emily.userId, body: 'Hai Emily!' });
     expect(res.body.data.kind).toBe('CONVERSATION');
     const convId = res.body.data.conversationId;
-    const a = await michelle.post(`/conversations/${convId}/messages`, { clientMessageId: 'dup-123456', body: 'sekali saja' });
-    const b = await michelle.post(`/conversations/${convId}/messages`, { clientMessageId: 'dup-123456', body: 'sekali saja' });
+    const a = await dina.post(`/conversations/${convId}/messages`, { clientMessageId: 'dup-123456', body: 'sekali saja' });
+    const b = await dina.post(`/conversations/${convId}/messages`, { clientMessageId: 'dup-123456', body: 'sekali saja' });
     expect(a.body.data.id).toBe(b.body.data.id);
-    const list = (await clarissa.get('/conversations')).body.data;
+    const list = (await emily.get('/conversations')).body.data;
     const conv = list.find((c: { id: string }) => c.id === convId);
     expect(conv.unreadCount).toBe(2);
-    await clarissa.post(`/conversations/${convId}/read`, { messageId: a.body.data.id });
-    const after = (await clarissa.get('/conversations')).body.data.find((c: { id: string }) => c.id === convId);
+    await emily.post(`/conversations/${convId}/read`, { messageId: a.body.data.id });
+    const after = (await emily.get('/conversations')).body.data.find((c: { id: string }) => c.id === convId);
     expect(after.unreadCount).toBe(0);
   });
 
   it('blokir menghentikan pengiriman pesan', async () => {
-    const convId = (await michelle.post('/direct', { toUserId: clarissa.userId, body: 'tes' })).body.data.conversationId;
-    await clarissa.post(`/blocks/${michelle.userId}`);
-    const res = await michelle.post(`/conversations/${convId}/messages`, { clientMessageId: 'after-block-1', body: 'masih bisa?' });
+    const convId = (await dina.post('/direct', { toUserId: emily.userId, body: 'tes' })).body.data.conversationId;
+    await emily.post(`/blocks/${dina.userId}`);
+    const res = await dina.post(`/conversations/${convId}/messages`, { clientMessageId: 'after-block-1', body: 'masih bisa?' });
     expect(res.body.code).toBe('BLOCKED');
-    await clarissa.del(`/blocks/${michelle.userId}`);
+    await emily.del(`/blocks/${dina.userId}`);
   });
 });
 
 // ============================================================ MATCHMAKING
 describe('Matchmaking: konsultasi → bayar → matchmaker → persetujuan dua pihak', () => {
   it('klien membayar paket, admin menugaskan matchmaker', async () => {
-    const mine = (await michelle.get('/me/matchmaking')).body.data;
+    const mine = (await dina.get('/me/matchmaking')).body.data;
     expect(mine.engagement.status).toBe('CONSULTATION');
     ids.engagement = mine.engagement.id;
-    const order = (await michelle.post(`/matchmaking/engagements/${ids.engagement}/checkout`)).body.data;
+    const order = (await dina.post(`/matchmaking/engagements/${ids.engagement}/checkout`)).body.data;
     expect(order.invoiceNo).toMatch(/^CHB-MMK-/);
-    const mediaId = await michelle.upload('PAYMENT_PROOF');
-    await michelle.post(`/orders/${order.id}/proofs`, {
-      senderBank: 'BCA', senderName: 'Michelle', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
+    const mediaId = await dina.upload('PAYMENT_PROOF');
+    await dina.post(`/orders/${order.id}/proofs`, {
+      senderBank: 'BCA', senderName: 'Dina', transferredAmount: order.totalAmount, transferredAt: new Date().toISOString(), proofMediaId: mediaId,
     });
     const proof = (await admin.get(`/orders/${order.id}`)).body.data.proofs[0];
     await admin.post(`/admin/payments/${proof.id}/approve`);
-    expect((await michelle.get('/me/matchmaking')).body.data.engagement.status).toBe('ACTIVE');
+    expect((await dina.get('/me/matchmaking')).body.data.engagement.status).toBe('ACTIVE');
 
     // Matchmaker belum ditugaskan → tidak melihat klien ini.
     expect((await matchmaker.get(`/admin/matchmaking/engagements/${ids.engagement}`)).status).toBe(404);
@@ -487,10 +539,10 @@ describe('Matchmaking: konsultasi → bayar → matchmaker → persetujuan dua p
 
   it('matchmaker mencari kandidat (hanya yang memberi consent) dan mengirim rekomendasi', async () => {
     const cands = (await matchmaker.get(`/admin/matchmaking/engagements/${ids.engagement}/candidates?gender=MALE`)).body.data.items;
-    expect(cands.map((c: { userId: string }) => c.userId)).toContain(kevin.userId);
-    expect(cands.map((c: { userId: string }) => c.userId)).not.toContain(jonathan.userId);
+    expect(cands.map((c: { userId: string }) => c.userId)).toContain(dino.userId);
+    expect(cands.map((c: { userId: string }) => c.userId)).not.toContain(adrian.userId);
     const res = await matchmaker.post(`/admin/matchmaking/engagements/${ids.engagement}/proposals`, {
-      candidateUserId: kevin.userId,
+      candidateUserId: dino.userId,
       rationale: 'Sama-sama suka kuliner dan serius mencari pasangan.',
     });
     expect(res.status).toBe(201);
@@ -499,13 +551,13 @@ describe('Matchmaking: konsultasi → bayar → matchmaker → persetujuan dua p
   });
 
   it('klien setuju → kandidat setuju → perkenalan + chat dibuat → matchmaker menjadwalkan', async () => {
-    const p = (await michelle.get('/me/matchmaking')).body.data.proposals[0];
+    const p = (await dina.get('/me/matchmaking')).body.data.proposals[0];
     expect(p.myRole).toBe('CLIENT');
-    await michelle.post(`/matchmaking/proposals/${p.id}/decision`, { accept: true });
-    const kp = (await kevin.get('/me/matchmaking')).body.data.proposals.find((x: { id: string }) => x.id === p.id);
+    await dina.post(`/matchmaking/proposals/${p.id}/decision`, { accept: true });
+    const kp = (await dino.get('/me/matchmaking')).body.data.proposals.find((x: { id: string }) => x.id === p.id);
     expect(kp.myRole).toBe('CANDIDATE');
     expect(kp.rationale).toBeNull();
-    const after = (await kevin.post(`/matchmaking/proposals/${p.id}/decision`, { accept: true })).body.data;
+    const after = (await dino.post(`/matchmaking/proposals/${p.id}/decision`, { accept: true })).body.data;
     const intro = after.introductions[0];
     expect(intro.status).toBe('SCHEDULING');
     expect(intro.conversationId).toBeTruthy();
@@ -523,17 +575,17 @@ describe('Matchmaking: konsultasi → bayar → matchmaker → persetujuan dua p
 // ============================================================== MODERATION
 describe('Moderasi & audit log', () => {
   it('laporan → admin menangguhkan → user tidak bisa login', async () => {
-    const rep = await michelle.post('/reports', { targetType: 'USER', targetUserId: jonathan.userId, reason: 'SPAM', description: 'Kirim link judi online' });
+    const rep = await dina.post('/reports', { targetType: 'USER', targetUserId: adrian.userId, reason: 'SPAM', description: 'Kirim link judi online' });
     expect(rep.status).toBe(201);
     const res = await admin.post(`/admin/reports/${rep.body.data.id}/resolve`, { outcome: 'ACTION_TAKEN', note: 'Terbukti spam', action: 'SUSPEND', suspendDays: 3 });
     expect(res.status).toBe(200);
-    const login = await h.http().post('/auth/login').send({ email: 'jonathan@chibi.id', password: 'Chibi2026' });
+    const login = await h.http().post('/auth/login').send({ email: 'adrian@mail.com', password: '123' });
     expect(login.body.code).toBe('ACCOUNT_SUSPENDED');
-    expect((await jonathan.get('/me')).status).toBe(401);
+    expect((await adrian.get('/me')).status).toBe(401);
   });
 
   it('admin melihat linimasa aktivitas satu user dari atas ke bawah', async () => {
-    const res = await admin.get(`/admin/users/${vincent.userId}/activity?limit=200`);
+    const res = await admin.get(`/admin/users/${tests.userId}/activity?limit=200`);
     const actions = res.body.data.items.map((i: { action: string }) => i.action);
     expect(actions).toEqual(expect.arrayContaining(['auth.login', 'order.create', 'payment.proof_submit', 'group.join', 'event.register']));
   });

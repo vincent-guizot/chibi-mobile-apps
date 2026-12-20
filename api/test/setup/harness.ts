@@ -9,7 +9,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
   return this.toString();
 };
 
-export const PASSWORD = { staff: 'ChibiAdmin2026', member: 'Chibi2026' };
+export const PASSWORD = { staff: '123', member: '123' };
 
 // PNG 1x1 untuk upload bukti transfer.
 export const PNG = Buffer.from(
