@@ -3,11 +3,12 @@
 import { FlaskConical } from "lucide-react";
 
 const ACCOUNTS = [
-  { email: "michelle@chibi.id", password: "Chibi2026", label: "Member Premium", note: "Michelle" },
-  { email: "vincent@chibi.id", password: "Chibi2026", label: "Member biasa", note: "Vincent" },
-  { email: "superadmin@chibi.id", password: "ChibiAdmin2026", label: "Super Admin", note: "Semua akses" },
-  { email: "admin@chibi.id", password: "ChibiAdmin2026", label: "Admin", note: "Operasional" },
-  { email: "matchmaker@chibi.id", password: "ChibiAdmin2026", label: "Matchmaker", note: "Klien saya" },
+  { email: "dina@mail.com", password: "123", label: "Member Premium", note: "Dina" },
+  { email: "dino@mail.com", password: "123", label: "Member Premium", note: "Dino" },
+  { email: "tests@mail.com", password: "123", label: "Member biasa", note: "Tests" },
+  { email: "vincent@owner.com", password: "123", label: "Super Admin", note: "Semua akses" },
+  { email: "admin@mail.com", password: "123", label: "Admin", note: "Operasional" },
+  { email: "matchmaker@mail.com", password: "123", label: "Matchmaker", note: "Klien saya" },
 ];
 
 /** Pintasan login untuk mode demo: satu ketukan langsung masuk. */
