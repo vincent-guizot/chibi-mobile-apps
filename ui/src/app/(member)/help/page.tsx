@@ -56,7 +56,8 @@ export default function HelpPage() {
           <div className="space-y-2.5">
             <MenuRow href="/guidelines" icon={FileText} tone="purple" title="Community Guidelines" />
             <MenuRow href="/safety" icon={Shield} tone="green" title="Privacy & Safety" />
-            <MenuRow href="/guidelines" icon={Lock} tone="slate" title="Terms of Service" />
+            {process.env.NEXT_PUBLIC_TERMS_URL && <MenuRow href={process.env.NEXT_PUBLIC_TERMS_URL} icon={FileText} tone="slate" title="Terms of Service" />}
+            {process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL && <MenuRow href={process.env.NEXT_PUBLIC_PRIVACY_POLICY_URL} icon={Lock} tone="slate" title="Privacy Policy" />}
           </div>
         </Section>
         <p className="rounded-2xl bg-[#FFF4D6] text-[#8A5A00] text-xs p-3 flex items-start gap-2">
