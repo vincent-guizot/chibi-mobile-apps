@@ -4,7 +4,7 @@ NestJS 11 + Prisma 7 + PostgreSQL 16. Proyek mandiri: `npm install` dan jalankan
 
 ```bash
 npm install
-docker compose up -d postgres # PostgreSQL (buat juga database chibi_test untuk test)
+# Aktifkan PostgreSQL lokal di port 1000 dan siapkan database chibi.
 cp .env.example .env      # isi JWT_ACCESS_SECRET
 npm run db:deploy         # buat tabel
 npm run build             # generate Prisma Client dan build API
@@ -29,9 +29,9 @@ npm run dev               # http://localhost:3100  (dokumentasi endpoint: /docs)
 
 ## Pengujian dan email
 
-Untuk menjalankan API di container lokal, jalankan `docker compose up -d --build` dan akses port 3100. Jangan menyalakan `npm run dev` di port yang sama. `CHIBI_DB_PORT` dan `CHIBI_API_PORT` dapat dipakai untuk mengubah port pada host. Sesuaikan DATABASE_URL dan alamat API frontend jika port diubah. Volume `chibi-media` menyimpan upload container.
+Untuk menjalankan API di container lokal, jalankan `docker compose up -d --build` dan akses port 3100. Jangan menyalakan `npm run dev` di port yang sama. Docker memakai `.env.docker.local` dengan alamat PostgreSQL `db:1000`. Untuk mengubah port API di host, sesuaikan `CHIBI_API_PORT` dan alamat API frontend. Volume `chibi-media` menyimpan upload container.
 
-`npm run test:e2e` **menghapus dan membuat ulang schema public** pada `TEST_DATABASE_URL`. Gunakan database khusus pengujian, misalnya `chibi_test`. Tanpa konfigurasi lain, perintah memakai database itu pada PostgreSQL Docker port 5432. Pengujian memakai penyimpanan lokal dan tidak mengirim email atau push eksternal.
+`npm run test:e2e` **menghapus dan membuat ulang schema public** pada `TEST_DATABASE_URL`. Gunakan database khusus pengujian, misalnya `chibi_test`. Untuk PostgreSQL lokal di port 1000, atur `TEST_DATABASE_URL` secara eksplisit ke database uji terpisah. Pengujian memakai penyimpanan lokal dan tidak mengirim email atau push eksternal.
 
 Untuk pengembangan, `MAIL_DRIVER=log` mencetak tautan verifikasi dan reset password ke konsol API. Jangan bagikan log ini. Produksi memakai `MAIL_DRIVER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, dan alamat pengirim `MAIL_FROM`. Port 465 memakai TLS langsung, sedangkan port 587 memakai STARTTLS. Atur `APP_WEB_URL` ke alamat web publik, `COOKIE_SECURE=true`, lalu uji pengiriman ke kotak masuk yang Anda kelola.
 

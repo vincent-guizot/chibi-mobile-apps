@@ -2,7 +2,7 @@ FROM node:22-alpine AS build
 
 WORKDIR /app
 
-ENV DATABASE_URL="postgresql://chibi:chibi@postgres:5432/chibi"
+ENV DATABASE_URL="postgresql://build:build@db:1000/chibi"
 
 COPY package*.json ./
 COPY prisma ./prisma
