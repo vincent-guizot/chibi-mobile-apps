@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
-import { AppModule } from './app.module';
+import { resolveDatabase } from './resolve-database';
 import { AppConfig } from './common/config/app-config.service';
 import { setupSwagger } from './common/http/swagger';
 
@@ -28,6 +28,8 @@ export function configureApp(app: NestExpressApplication): void {
 }
 
 async function bootstrap(): Promise<void> {
+  await resolveDatabase();
+  const { AppModule } = await import('./app.module');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: false });
   configureApp(app);
   const config = app.get(AppConfig);
